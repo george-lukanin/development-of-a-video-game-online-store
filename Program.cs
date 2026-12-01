@@ -1,10 +1,9 @@
 ﻿using System;
-using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Text;
 using System.Threading.Tasks;
-using System.IO;
 
 namespace game_store
 {
@@ -12,91 +11,125 @@ namespace game_store
     {
         static void Main()
         {
-            Console.WriteLine("===== Создание объектов =====");
+            Console.WriteLine("===== Композиция =====");
 
-            OfflineVideoGame game1 = new OfflineVideoGame("Half-Life 2", "FPS", 399.0);
-
-            OnlineVideoGame game2 = new OnlineVideoGame("Team Fortress 2", "FPS", 0.0);
-
-            OnlineVideoGame game3 = new OnlineVideoGame();
-
-            Console.WriteLine("\n===== Работа через базовый класс =====");
-
-            List<BaseVideoGame> games = new List<BaseVideoGame> { game1, game2 };
-
-            foreach (BaseVideoGame game in games)
             {
-                game.PrintInfo();
-                Console.WriteLine();
+                Buyer buyer = new Buyer("Иван");
+                VideoGame game = new VideoGame("Half-Life 2", "FPS", 399.0);
+
+                Console.WriteLine("\nДобавление игры в корзину:");
+                buyer.AddGameToCart(game);
+
+                Console.WriteLine("\nСостояние покупателя:");
+                buyer.PrintProfile();
+
+                Console.WriteLine("\nОформление заказа:");
+                buyer.Checkout();
+
+                Console.WriteLine("\nВыход из блока.");
             }
 
-            Console.WriteLine("\n===== Глубокое копирование =====");
+            Console.WriteLine("\nЛокальные переменные блока больше не используются.");
 
-            OfflineVideoGame copiedGame = new OfflineVideoGame(game1);
+            Console.WriteLine("\n===== Агрегация =====");
 
-            copiedGame.ChangePrice(50);
+            VideoGame externalGame = new VideoGame("The Witcher 3", "RPG", 1499.0);
 
-            Console.WriteLine("Оригинал: " + game1);
-            Console.WriteLine("Копия: " + copiedGame);
+            {
+                Cart cart = new Cart("Внешний покупатель");
+                cart.AddGame(externalGame);
 
-            Console.WriteLine("\n===== Поверхностное копирование =====");
+                Console.WriteLine("\nСостояние корзины:");
+                cart.PrintContents();
 
-            BaseVideoGame shallowCopy = game1.ShallowCopy();
+                Console.WriteLine("\nВыход из блока с корзиной.");
+            }
 
-            shallowCopy.ChangeDescription("Изменённое общее описание");
+            Console.WriteLine("\nИгра продолжает существовать после выхода из блока:");
+            externalGame.PrintInfo();
 
-            Console.WriteLine("Оригинал: ");
+            Console.WriteLine("\n===== Проверка правил =====");
 
-            game1.PrintInfo();
+            Cart ruleCart = new Cart("Покупатель проверки");
+            VideoGame ruleGame = new VideoGame("Doom", "Shooter", 999.0);
 
-            Console.WriteLine("Поверхностная копия: ");
+            Console.WriteLine("\nПервое добавление:");
+            ruleCart.AddGame(ruleGame);
 
-            shallowCopy.PrintInfo();
+            Console.WriteLine("\nПовторное добавление той же игры:");
+            ruleCart.AddGame(ruleGame);
 
-            Console.WriteLine("\n===== Глубокое копирование =====");
+            Console.WriteLine("\nПопытка установить отрицательную цену:");
+            ruleGame.ChangePrice(-100.0);
 
-            BaseVideoGame deepCopy = game1.Clone();
+            Console.WriteLine("\nКорректное изменение цены:");
+            ruleGame.ChangePrice(799.0);
+            ruleGame.PrintInfo();
 
-            deepCopy.ChangePrice(100);
+            Console.WriteLine("\n===== Ссылки и копии объектов =====");
 
-            Console.WriteLine("Оригинал: " + game1);
-            Console.WriteLine("Клон: " + deepCopy);
+            VideoGame first = new VideoGame("Terraria", "Sandbox", 399.0);
+            VideoGame second = first;
 
-            Console.WriteLine("\n===== Работа со строками =====");
+            Console.WriteLine("До изменения:");
+            Console.WriteLine($"first:  {first}");
+            Console.WriteLine($"second: {second}");
 
-            game1.ProcessTitle();
+            second.ChangePrice(799.0);
 
-            Console.WriteLine("\n===== Сравнение объектов =====");
+            Console.WriteLine("После изменения через second:");
+            Console.WriteLine($"first:  {first}");
+            Console.WriteLine($"second: {second}");
 
-            OfflineVideoGame anotherGame = new OfflineVideoGame("Minecraft", "Sandbox", 29.99);
+            Console.WriteLine("Обе переменные ссылаются на один объект.");
 
-            Console.WriteLine($"Объекты равны: {game1.Equals(anotherGame)}");
+            Console.WriteLine("\n===== Копирование структуры =====");
 
-            Console.WriteLine($"HashCode оригинала: {game1.GetHashCode()}");
+            GameSnapshot snapshot1 = new GameSnapshot("Portal", 199.0);
 
-            Console.WriteLine($"HashCode копии: {anotherGame.GetHashCode()}");
+            GameSnapshot snapshot2 = snapshot1;
+            snapshot2.Price = 399.0;
 
-            Console.WriteLine("\n===== This и передача объекта =====");
+            Console.WriteLine($"snapshot1: {snapshot1}");
+            Console.WriteLine($"snapshot2: {snapshot2}");
 
-            List<BaseVideoGame> collection = new List<BaseVideoGame>();
+            Console.WriteLine("Изменение копии структуры не изменило исходную.");
 
-            game1.AddToCollection(collection);
+            Console.WriteLine("\n===== Освобождение ресурса через using =====");
 
-            Console.WriteLine($"Количество игр: {collection.Count}");
+            using (ResourceJournal journal = new ResourceJournal())
+            {
+                journal.Write("Покупатель получил игру.");
+                Console.WriteLine("Внутри блока using.");
+            }
 
-            Console.WriteLine("\n===== Статическое поле =====");
+            Console.WriteLine("После блока using.");
 
-            Console.WriteLine($"Количество объектов: {BaseVideoGame.GetObjectCount()}");
+            Console.WriteLine("\n===== Сборщик мусора =====");
 
-            Console.WriteLine("\n===== using var =====");
+            WeakReference<VideoGame> weakGame = CreateUnreferencedGame();
 
-            using var writer = new StringWriter();
+            Console.WriteLine($"До GC объект доступен: {weakGame.TryGetTarget(out _)}");
 
-            writer.WriteLine(game1.ToString());
+            Console.WriteLine("Вызывается сборщик мусора. Финализатор может выполниться позже.");
 
-            Console.WriteLine(writer.ToString());
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            GC.Collect();
 
-            Console.WriteLine("\n===== Конец программы =====");
+            Console.WriteLine($"После GC объект доступен: {weakGame.TryGetTarget(out _)}");
+
+            Console.WriteLine("Сборка мусора не привязана к выходу из блока.");
+
+            Console.WriteLine("\n===== Завершение программы =====");
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static WeakReference<VideoGame> CreateUnreferencedGame()
+        {
+            VideoGame game = new VideoGame("Временная игра", "Test", 100.0);
+
+            return new WeakReference<VideoGame>(game);
         }
     }
 }
