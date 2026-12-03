@@ -4,7 +4,6 @@
 #include <memory>
 #include <string>
 #include <string_view>
-#include <vector>
 
 namespace game_store
 {
@@ -33,10 +32,12 @@ namespace game_store
 
         BaseVideoGame& operator=(BaseVideoGame&& other) noexcept;
 
-        virtual ~BaseVideoGame();
+        virtual ~BaseVideoGame() noexcept;
 
         [[nodiscard]] std::string_view GetTitle() const;
+
         [[nodiscard]] std::string_view GetGenre() const;
+
         [[nodiscard]] double GetPrice() const;
 
         [[nodiscard]] std::string GetDescription() const;
@@ -45,13 +46,13 @@ namespace game_store
 
         virtual void Describe() const;
 
+        void ShowType() const;
+
         [[nodiscard]] virtual std::unique_ptr<BaseVideoGame> Clone() const = 0;
 
         [[nodiscard]] virtual std::string GetPlatform() const = 0;
 
         void PrintInfo() const;
-
-        void AddToCollection(std::vector<const BaseVideoGame*>& collection) const;
 
         static int GetObjectCount();
 
