@@ -1,11 +1,43 @@
 ﻿#include "offlinevideogame.hpp"
 #include "onlinevideogame.hpp"
+#include "gamestoreexception.hpp"
+#include "gamepricecalculator.hpp"
+#include "pricepolicy.hpp"
 
 #include <iostream>
+#include <memory>
+#include <exception>
 #include <windows.h>
-#include <vector>
 
 using namespace game_store;
+
+void ProcessLending(ILendable& game)
+{
+    std::cout << "Работа через интерфейс ILendable:\n";
+
+    game.Borrow();
+
+    std::cout << "Статус выдачи: " << (game.IsBorrowed() ? "Выдана" : "Не выдана") << '\n';
+
+    game.Return();
+}
+
+void TryLending(BaseVideoGame& game)
+{
+    ILendable* lendable = dynamic_cast<ILendable*>(&game);
+
+    if (lendable != nullptr)
+    {
+        std::cout << "Объект поддерживает ILendable.\n";
+
+        ProcessLending(*lendable);
+    }
+
+    else
+    {
+        std::cout << "Объект нельзя выдать напрокат.\n";
+    }
+}
 
 int main()
 {
@@ -18,85 +50,133 @@ int main()
 
     OnlineVideoGame game2("Team Fortress 2", "FPS", 0.0);
 
-    OnlineVideoGame game3;
-
     std::cout << "\n===== Работа через базовый класс =====\n";
 
-    std::unique_ptr<BaseVideoGame> games[] = { std::make_unique<OfflineVideoGame>(game1), std::make_unique<OnlineVideoGame>(game2) };
+    BaseVideoGame* games[] =
+    {
+        &game1,
+        &game2
+    };
 
-    for (const auto& game : games)
+    for (const BaseVideoGame* game : games)
     {
         game->PrintInfo();
         std::cout << '\n';
     }
 
-    std::cout << "\n===== Конструктор копирования =====\n";
+    std::cout << "\n===== Работа через интерфейс ILendable =====\n";
 
-    OfflineVideoGame copiedGame(game1);
+    ILendable* lendableGames[] =
+    {
+        &game1,
+        &game2
+    };
 
-    copiedGame.ChangePrice(299.0);
+    for (ILendable* game : lendableGames)
+    {
+        ProcessLending(*game);
 
-    std::cout << "Оригинал: ";
-    game1.PrintInfo();
+        std::cout << '\n';
+    }
 
-    std::cout << "Копия: ";
-    copiedGame.PrintInfo();
+    std::cout << "\n===== Множественное наследование =====\n";
 
-    std::cout << "\n===== Поверхностное копирование =====\n";
+    BaseVideoGame& baseReference = game1;
 
-    OfflineVideoGame shallowCopy("Doom", "Shooter", 999.0);
+    ILendable& interfaceReference = game1;
 
-    game1.ShareDescriptionWith(shallowCopy);
+    baseReference.PrintInfo();
 
-    std::cout << "Описание оригинала: " << game1.GetDescription() << '\n';
+    interfaceReference.Borrow();
 
-    shallowCopy.ShareDescriptionWith(game1);
+    interfaceReference.Return();
 
-    std::cout << "Общее описание: " << shallowCopy.GetDescription() << '\n';
+    std::cout << "\n===== Раннее и позднее связывание =====\n";
 
-    std::cout << "\n===== Глубокое копирование =====\n";
+    BaseVideoGame& reference = game1;
 
-    auto deepCopy = game1.Clone();
+    std::cout << "Вызов виртуального метода Describe():\n";
 
-    deepCopy->ChangePrice(899.0);
+    reference.Describe();
 
-    std::cout << "Оригинал: ";
-    game1.PrintInfo();
+    std::cout << "Вызов невиртуального метода ShowType():\n";
 
-    std::cout << "Глубокая копия: ";
-    deepCopy->PrintInfo();
+    reference.ShowType();
 
-    std::cout << "\n===== Перемещение =====\n";
+    std::cout << "Вызов ShowType() непосредственно у объекта:\n";
 
-    OfflineVideoGame moveSource("Cyberpunk 2077", "RPG", 1499.0);
+    game1.ShowType();
 
-    OfflineVideoGame movedGame(std::move(moveSource));
+    std::cout << "\n===== Проверка типа dynamic_cast =====\n";
 
-    movedGame.PrintInfo();
+    TryLending(game1);
 
-    std::cout << "\n===== Работа со строками =====\n";
+    std::cout << '\n';
 
-    game1.ProcessTitle();
+    TryLending(game2);
 
-    std::cout << "\n===== This и передача объекта =====\n";
+    std::cout << "\n===== Конфигурирование поведения =====\n";
 
-    std::vector<const BaseVideoGame*> collection;
+    GamePriceCalculator calculator(std::make_unique<RegularPricePolicy>());
 
-    game1.AddToCollection(collection);
+    std::cout << "Обычная цена: " << calculator.Calculate(game1.GetPrice()) << '\n';
 
-    std::cout << "Количество игр в коллекции: " << collection.size() << '\n';
+    calculator.SetPolicy(std::make_unique<DiscountPricePolicy>(20.0));
 
-    std::cout << "\n===== Статическое поле =====\n";
+    std::cout << "Цена со скидкой 20%: " << calculator.Calculate(game1.GetPrice()) << '\n';
 
-    std::cout << "Количество объектов: " << BaseVideoGame::GetObjectCount() << '\n';
+    calculator.SetPolicy(std::make_unique<DiscountPricePolicy>(50.0));
 
-    std::cout << "\n===== Уничтожение через указатель =====\n";
+    std::cout << "Цена со скидкой 50%: " << calculator.Calculate(game1.GetPrice()) << '\n';
 
-    std::unique_ptr<BaseVideoGame> polymorphicGame = std::make_unique<OnlineVideoGame>("Terraria", "Sandbox", 399.0);
+    std::cout << "\n===== Проверка исключений =====\n";
 
-    polymorphicGame->PrintInfo();
+    try
+    {
+        std::cout << "Попытка выдать игру напрокат:\n";
 
-    polymorphicGame.reset();
+        game1.Borrow();
+
+        std::cout << "Попытка повторно выдать ту же игру:\n";
+
+        game1.Borrow();
+    }
+
+    catch (const GameStoreException& exception)
+    {
+        std::cout << "Ошибка магазина: " << exception.what() << '\n';
+    }
+
+    catch (const std::exception& exception)
+    {
+        std::cout << "Стандартная ошибка: " << exception.what() << '\n';
+    }
+
+    std::cout << "\n===== Проверка возврата игры =====\n";
+
+    try
+    {
+        game1.Return();
+
+        game1.Return();
+    }
+
+    catch (const GameStoreException& exception)
+    {
+        std::cout << "Ошибка магазина: " << exception.what() << '\n';
+    }
+
+    std::cout << "\n===== Проверка отрицательной цены =====\n";
+
+    try
+    {
+        game1.ChangePrice(-100.0);
+    }
+
+    catch (const GameStoreException& exception)
+    {
+        std::cout << "Ошибка изменения цены: " << exception.what() << '\n';
+    }
 
     std::cout << "\n===== Конец программы =====\n";
 

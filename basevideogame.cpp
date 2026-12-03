@@ -1,4 +1,7 @@
 #include "basevideogame.hpp"
+#include "gamestoreexception.hpp"
+
+#include <utility>
 
 namespace game_store
 {
@@ -6,7 +9,7 @@ namespace game_store
     {
         if (price < 0.0)
         {
-            std::cout << "Ошибка: цена игры не может быть отрицательной.\n";
+            throw GameStoreException("Цена игры не может быть отрицательной.");
         }
 
         ++s_objectCount;
@@ -18,18 +21,14 @@ namespace game_store
     {
     }
 
-    BaseVideoGame::BaseVideoGame(const BaseVideoGame& other) : m_title{ other.m_title }, m_genre{ other.m_genre }, m_price{ other.m_price }, m_description {std::make_shared<std::string>(*other.m_description)}
+    BaseVideoGame::BaseVideoGame(const BaseVideoGame& other) : m_title{ other.m_title }, m_genre{ other.m_genre }, m_price{ other.m_price }, m_description{ std::make_shared<std::string>(*other.m_description) }
     {
         ++s_objectCount;
-
-        std::cout << "Конструктор копирования BaseVideoGame: " << m_title << '\n';
     }
 
     BaseVideoGame::BaseVideoGame(BaseVideoGame&& other) noexcept : m_title{ std::move(other.m_title) }, m_genre{ std::move(other.m_genre) }, m_price{ other.m_price }, m_description{ std::move(other.m_description) }
     {
         ++s_objectCount;
-
-        std::cout << "Конструктор перемещения BaseVideoGame\n";
     }
 
     BaseVideoGame& BaseVideoGame::operator=(const BaseVideoGame& other)
@@ -42,7 +41,6 @@ namespace game_store
         m_title = other.m_title;
         m_genre = other.m_genre;
         m_price = other.m_price;
-
         m_description = std::make_shared<std::string>(*other.m_description);
 
         return *this;
@@ -63,10 +61,8 @@ namespace game_store
         return *this;
     }
 
-    BaseVideoGame::~BaseVideoGame()
+    BaseVideoGame::~BaseVideoGame() noexcept
     {
-        std::cout << "Деструктор BaseVideoGame: " << m_title << '\n';
-
         --s_objectCount;
     }
 
@@ -87,15 +83,14 @@ namespace game_store
 
     std::string BaseVideoGame::GetDescription() const
     {
-        return *m_description;
+        return m_description ? *m_description : "";
     }
 
     void BaseVideoGame::ChangePrice(double newPrice)
     {
         if (newPrice < 0.0)
         {
-            std::cout << "Ошибка: новая цена не может быть отрицательной.\n";
-            return;
+            throw GameStoreException("Новая цена не может быть отрицательной.");
         }
 
         m_price = newPrice;
@@ -108,17 +103,17 @@ namespace game_store
         std::cout << "Видеоигра: " << m_title << ", жанр: " << m_genre << ", цена: " << m_price << '\n';
     }
 
+    void BaseVideoGame::ShowType() const
+    {
+        std::cout << "Тип: BaseVideoGame\n";
+    }
+
     void BaseVideoGame::PrintInfo() const
     {
         Describe();
 
         std::cout << "Платформа: " << GetPlatform() << '\n';
-        std::cout << "Описание: " << *m_description << '\n';
-    }
-
-    void BaseVideoGame::AddToCollection(std::vector<const BaseVideoGame*>& collection) const
-    {
-        collection.push_back(this);
+        std::cout << "Описание: " << GetDescription() << '\n';
     }
 
     int BaseVideoGame::GetObjectCount()
