@@ -1,12 +1,9 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace game_store
 {
-    public abstract class BaseVideoGame : IEquatable<BaseVideoGame>
+    public abstract class BaseVideoGame : IEquatable<BaseVideoGame>, IComparable<BaseVideoGame>
     {
         protected String title;
         protected String genre;
@@ -16,27 +13,24 @@ namespace game_store
         private static int objectCount = 0;
 
         public String Title => title;
+
         public String Genre => genre;
+
         public double Price { get; private set; }
 
         protected BaseVideoGame(String title, String genre, double price, String description)
         {
+            if (price < 0)
+            {
+                throw new GameStoreException("Цена игры не может быть отрицательной.");
+            }
+
             this.title = title;
             this.genre = genre;
 
-            if (price < 0)
-            {
-                Console.WriteLine("Ошибка: цена игры не может быть отрицательной.");
+            Price = price;
+            this.price = price;
 
-                Price = 0;
-            }
-
-            else
-            {
-                Price = price;
-            }
-
-            this.price = Price;
             this.description = new List<String> { description };
 
             objectCount++;
@@ -66,9 +60,7 @@ namespace game_store
         {
             if (newPrice < 0)
             {
-                Console.WriteLine("Ошибка: новая цена не может быть отрицательной.");
-
-                return;
+                throw new GameStoreException("Новая цена не может быть отрицательной.");
             }
 
             Price = newPrice;
@@ -80,6 +72,11 @@ namespace game_store
         public virtual void Describe()
         {
             Console.WriteLine($"Игра: {Title}, жанр: {Genre}, цена: {Price:F2}");
+        }
+
+        public void ShowType()
+        {
+            Console.WriteLine("Тип: базовая видеоигра");
         }
 
         public abstract String GetPlatform();
@@ -107,8 +104,7 @@ namespace game_store
             description[0] = newDescription;
         }
 
-        public void AddToCollection(
-            List<BaseVideoGame> collection)
+        public void AddToCollection(List<BaseVideoGame> collection)
         {
             collection.Add(this);
         }
@@ -152,6 +148,16 @@ namespace game_store
         public override bool Equals(object obj)
         {
             return obj is BaseVideoGame other && Equals(other);
+        }
+
+        public int CompareTo(BaseVideoGame other)
+        {
+            if (other == null)
+            {
+                return 1;
+            }
+
+            return String.Compare(Title, other.Title, StringComparison.OrdinalIgnoreCase);
         }
 
         public override string ToString()
