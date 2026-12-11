@@ -8,7 +8,7 @@ namespace game_store
 
         public bool IsBorrowed => isBorrowed;
 
-        public OnlineVideoGame(String title,  String genre, double price) : base(title, genre, price, "Онлайн-видеоигра с сетевым режимом")
+        public OnlineVideoGame(String title, String genre, double price) : base(title, genre, price, "Онлайн-видеоигра с сетевым режимом")
         {
             Console.WriteLine($"Создана онлайн-видеоигра: {Title}");
         }

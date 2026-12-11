@@ -1,229 +1,292 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace game_store
 {
     internal class Program
     {
-        static void ProcessLending(ILendable game)
+        abstract record Payment;
+
+        sealed record CashPayment(double Amount) : Payment;
+
+        sealed record CardPayment(
+            double Amount,
+            string CardNumber) : Payment;
+
+        sealed record BonusPayment(int Points) : Payment;
+
+        class GameStoreDemo
         {
-            Console.WriteLine("Работа через интерфейс ILendable:");
+            private double discount = 20.0;
 
-            game.Borrow();
+            public void PrintDiscountedPrice(double price)
+            {
+                Func<double, double> calculate =
+                    originalPrice =>
+                        originalPrice * (1.0 - discount / 100.0);
 
-            Console.WriteLine($"Статус выдачи: {(game.IsBorrowed ? "Выдана" : "Не выдана")}");
-
-            game.Return();
+                Console.WriteLine(
+                    $"Цена со скидкой через захват переменной: {calculate(price):F2}");
+            }
         }
 
-        static void TryLending(BaseVideoGame game)
+        class GamePromotion
         {
-            Console.WriteLine("Проверка через is:");
+            private Func<double, double> calculatePrice;
 
-            if (game is ILendable)
+            public GamePromotion(Func<double, double> behavior)
             {
-                Console.WriteLine("Объект реализует интерфейс ILendable.");
+                calculatePrice = behavior;
             }
 
-            else
+            public double Calculate(double price)
             {
-                Console.WriteLine("Объект не реализует ILendable.");
+                return calculatePrice(price);
             }
 
-            Console.WriteLine("Проверка через as:");
-
-            ILendable lendable = game as ILendable;
-
-            if (lendable != null)
+            public void SetBehavior(Func<double, double> behavior)
             {
-                Console.WriteLine("Объект можно выдать напрокат.");
-
-                ProcessLending(lendable);
+                calculatePrice = behavior;
             }
+        }
 
-            else
+        static void PrintContainer<T>(IEnumerable<T> container)
+        {
+            Console.WriteLine("Содержимое контейнера:");
+
+            foreach (T item in container)
             {
-                Console.WriteLine("Объект нельзя выдать напрокат.");
+                Console.WriteLine(item);
             }
         }
 
         static void Main()
         {
-            Console.WriteLine("===== Создание объектов =====");
+            Console.WriteLine("===== Создание массива =====");
 
-            OfflineVideoGame game1 = new OfflineVideoGame("Half-Life 2", "FPS", 399.0);
-
-            OnlineVideoGame game2 = new OnlineVideoGame("Team Fortress 2", "FPS", 0.0);
-
-            Console.WriteLine("\n===== Работа через базовый класс =====");
-
-            List<BaseVideoGame> games = new List<BaseVideoGame> { game1, game2 };
-
-            foreach (BaseVideoGame game in games)
+            BaseVideoGame[] initialGames =
             {
-                game.PrintInfo();
+                new OfflineVideoGame("Half-Life 2", "FPS", 399.0),
+                new OnlineVideoGame("Team Fortress 2", "FPS", 0.0),
+                new OfflineVideoGame("Minecraft", "Sandbox", 999.0),
+                new OnlineVideoGame("Counter-Strike 2", "Shooter", 0.0)
+            };
 
-                Console.WriteLine();
+            Console.WriteLine($"Количество игр в массиве: {initialGames.Length}");
+            
+            Console.WriteLine("\n===== List =====");
+
+            List<BaseVideoGame> games = initialGames.ToList();
+
+            Console.WriteLine($"Количество игр в List: {games.Count}");
+
+            Console.WriteLine("\nСодержимое коллекции:");
+
+            games.ForEach(game => game.PrintInfo());
+
+            Console.WriteLine("\n===== LinkedList =====");
+
+            LinkedList<string> operationHistory = new LinkedList<string>();
+
+            operationHistory.AddLast("Создание игры");
+            operationHistory.AddLast("Добавление в каталог");
+            operationHistory.AddLast("Изменение цены");
+            operationHistory.AddLast("Проверка наличия");
+
+            foreach (string operation in operationHistory)
+            {
+                Console.WriteLine(operation);
             }
 
-            Console.WriteLine("\n===== Работа через интерфейс ILendable =====");
+            Console.WriteLine("\n===== SortedDictionary =====");
 
-            List<ILendable> lendableGames = new List<ILendable> { game1, game2 };
+            SortedDictionary<string, double> gameCatalog = new SortedDictionary<string, double>();
 
-            foreach (ILendable game in lendableGames)
+            games.ForEach(game => gameCatalog[game.Title] = game.Price);
+
+            foreach (var item in gameCatalog)
             {
-                ProcessLending(game);
-
-                Console.WriteLine();
+                Console.WriteLine($"{item.Key} - {item.Value}");
             }
 
-            Console.WriteLine("\n===== Множественное наследование =====");
+            Console.WriteLine($"Поиск Minecraft: {gameCatalog.ContainsKey("Minecraft")}");
 
-            BaseVideoGame baseReference = game1;
+            Console.WriteLine("\n===== Span =====");
 
-            ILendable interfaceReference = game1;
+            BaseVideoGame[] spanSource = games.ToArray();
 
-            baseReference.PrintInfo();
+            Span<BaseVideoGame> gameSpan = spanSource.AsSpan();
 
-            interfaceReference.Borrow();
+            Console.WriteLine($"Количество элементов в Span: {gameSpan.Length}");
 
-            interfaceReference.Return();
-
-            Console.WriteLine("\n===== Раннее и позднее связывание =====");
-
-            BaseVideoGame reference = game1;
-
-            Console.WriteLine("Вызов виртуального метода Describe():");
-
-            reference.Describe();
-
-            Console.WriteLine("Вызов метода ShowType() через базовый класс:");
-
-            reference.ShowType();
-
-            Console.WriteLine("Вызов ShowType() через производный класс:");
-
-            game1.ShowType();
-
-            Console.WriteLine("\n===== Проверка типа is и as =====");
-
-            TryLending(game1);
-
-            Console.WriteLine();
-
-            TryLending(game2);
-
-            Console.WriteLine("\n===== Конфигурирование поведения =====");
-
-            GamePriceCalculator calculator = new GamePriceCalculator(new RegularPricePolicy());
-
-            Console.WriteLine($"Обычная цена: {calculator.Calculate(game1.Price):F2}");
-
-            calculator.SetPolicy(new DiscountPricePolicy(20.0));
-
-            Console.WriteLine($"Цена со скидкой 20%: {calculator.Calculate(game1.Price):F2}");
-
-            calculator.SetPolicy(new DiscountPricePolicy(50.0));
-
-            Console.WriteLine($"Цена со скидкой 50%: {calculator.Calculate(game1.Price):F2}");
-
-            Console.WriteLine("\n===== Сортировка через IComparable =====");
-
-            List<BaseVideoGame> sortedGames = new List<BaseVideoGame>{game1, game2, new OfflineVideoGame("Minecraft", "Sandbox", 999.0)};
-
-            sortedGames.Sort();
-
-            Console.WriteLine("Игры в алфавитном порядке:");
-
-            foreach (BaseVideoGame game in sortedGames)
+            foreach (BaseVideoGame game in gameSpan)
             {
                 Console.WriteLine(game.Title);
             }
 
-            Console.WriteLine("\n===== Проверка исключений =====");
+            Console.WriteLine("\n===== MinBy и MaxBy =====");
 
-            try
+            BaseVideoGame cheapestGame = games.MinBy(game => game.Price);
+
+            BaseVideoGame mostExpensiveGame = games.MaxBy(game => game.Price);
+
+            Console.WriteLine($"Самая дешёвая игра: {cheapestGame.Title} - {cheapestGame.Price}");
+
+            Console.WriteLine($"Самая дорогая игра: {mostExpensiveGame.Title} - {mostExpensiveGame.Price}");
+
+            Console.WriteLine("\n===== FindIndex и Contains =====");
+
+            List<string> genres = new List<string>
             {
-                Console.WriteLine("Попытка выдать игру напрокат:");
+                "FPS", "Sandbox", "RPG", "Strategy"
+            };
 
-                game1.Borrow();
+            int genreIndex = genres.FindIndex(genre => genre == "Sandbox");
 
-                Console.WriteLine("Попытка повторно выдать ту же игру:");
+            Console.WriteLine($"Индекс жанра Sandbox: {genreIndex}");
 
-                game1.Borrow();
+            Console.WriteLine($"Содержится ли RPG: {genres.Contains("RPG")}");
+
+            Console.WriteLine("\n===== Find =====");
+
+            BaseVideoGame foundGame = games.Find(game => game.Price > 500.0);
+
+            if (foundGame != null)
+            {
+                Console.WriteLine($"Первая игра дороже 500: {foundGame.Title}");
             }
 
-            catch (GameStoreException exception)
+            Console.WriteLine("\n===== Where =====");
+
+            List<string> expensiveGames = games.Where(game => game.Price >= 500.0).Select(game => game.Title).ToList();
+
+            Console.WriteLine("Игры стоимостью от 500:");
+
+            expensiveGames.ForEach(title => Console.WriteLine(title));
+
+            Console.WriteLine("\n===== Remove =====");
+
+            genres.Remove("RPG");
+
+            Console.WriteLine("Жанры после удаления RPG:");
+
+            genres.ForEach(genre => Console.WriteLine(genre));
+
+            games.RemoveAll(game => game.Price == 0.0);
+
+            Console.WriteLine("Игры после удаления бесплатных:");
+
+            games.ForEach(game => Console.WriteLine($"{game.Title} - {game.Price}"));
+
+            Console.WriteLine("\n===== Sort =====");
+
+            games.Sort((first, second) => first.Price.CompareTo(second.Price));
+
+            Console.WriteLine("Игры после сортировки:");
+
+            games.ForEach(game => Console.WriteLine($"{game.Title} - {game.Price}"));
+
+            Console.WriteLine("\n===== Where =====");
+
+            var availableGames = games.Where(game => game.Price >= 300.0);
+
+            foreach (BaseVideoGame game in availableGames)
             {
-                Console.WriteLine($"Ошибка магазина: {exception.Message}");
+                Console.WriteLine($"Игра дороже 300: {game.Title}");
             }
 
-            catch (ArgumentException exception)
+            Console.WriteLine("\n===== Select =====");
+
+            List<double> discountedPrices = games.Select(game => game.Price * 0.9).ToList();
+
+            discountedPrices.ForEach(price => Console.WriteLine(price));
+
+            var gameTitles = games.Select(game => game.Title);
+
+            foreach (string title in gameTitles)
             {
-                Console.WriteLine($"Ошибка аргумента: {exception.Message}");
+                Console.WriteLine($"Название: {title}");
             }
 
-            Console.WriteLine("\n===== Проверка возврата игры =====");
+            Console.WriteLine("\n===== Any =====");
 
-            try
+            bool hasExpensiveGame = games.Any(game => game.Price > 900.0);
+
+            Console.WriteLine($"Есть игра дороже 900: {(hasExpensiveGame ? "Да" : "Нет")}");
+
+            Console.WriteLine("\n===== Record и switch =====");
+
+            List<Payment> payments = new List<Payment>
             {
-                game1.Return();
+                new CashPayment(500.0),
+                new CardPayment(700.0, "1234"),
+                new BonusPayment(250)
+            };
 
-                game1.Return();
+            foreach (Payment payment in payments)
+            {
+                switch (payment)
+                {
+                    case CashPayment cash:
+                        Console.WriteLine($"Оплата наличными: {cash.Amount}");
+                        break;
+
+                    case CardPayment card:
+                        Console.WriteLine($"Оплата картой: {card.Amount}, карта: {card.CardNumber}");
+                        break;
+
+                    case BonusPayment bonus:
+                        Console.WriteLine($"Оплата бонусами: {bonus.Points} баллов");
+                        break;
+                }
             }
 
-            catch (GameStoreException exception)
+            Console.WriteLine("\n===== Захват переменной =====");
+
+            double discount = 10.0;
+
+            Func<double> captureVariable = () => discount;
+
+            Console.WriteLine($"Исходная скидка: {discount}");
+
+            discount = 25.0;
+
+            Console.WriteLine($"После изменения скидки: {discount}");
+
+            Console.WriteLine($"Значение внутри лямбды: {captureVariable()}");
+
+            GameStoreDemo store = new GameStoreDemo();
+
+            store.PrintDiscountedPrice(1000.0);
+
+            Console.WriteLine("\n===== Func =====");
+
+            GamePromotion promotion = new GamePromotion(price => price * 0.8);
+
+            Console.WriteLine($"Первое поведение (скидка 20%): {promotion.Calculate(1000.0)}");
+
+            promotion.SetBehavior(price => price * 0.5);
+
+            Console.WriteLine($"Новое поведение (скидка 50%): {promotion.Calculate(1000.0)}");
+
+            Console.WriteLine("\n===== Обобщенный метод =====");
+
+            List<int> numbers = new List<int>
             {
-                Console.WriteLine($"Ошибка магазина: {exception.Message}");
-            }
+                10, 20, 30
+            };
 
-            Console.WriteLine("\n===== Проверка отрицательной цены =====");
-
-            try
+            List<string> names = new List<string>
             {
-                game1.ChangePrice(-100.0);
-            }
+                "Minecraft",
+                "Half-Life 2",
+                "Counter-Strike 2"
+            };
 
-            catch (GameStoreException exception)
-            {
-                Console.WriteLine( $"Ошибка изменения цены: {exception.Message}");
-            }
+            PrintContainer(numbers);
 
-            Console.WriteLine("\n===== Проверка finally после успеха =====");
-
-            try
-            {
-                Console.WriteLine("Начало выполнения операции.");
-            }
-
-            catch (GameStoreException exception)
-            {
-                Console.WriteLine($"Перехвачено исключение: {exception.Message}");
-            }
-
-            finally
-            {
-                Console.WriteLine("Блок finally: операция завершена.");
-            }
-
-            Console.WriteLine("\n===== Проверка finally после исключения =====");
-
-            try
-            {
-                Console.WriteLine("Начало выполнения операции.");
-
-                throw new GameStoreException("Демонстрационное исключение.");
-            }
-
-            catch (GameStoreException exception)
-            {
-                Console.WriteLine($"Перехвачено исключение: {exception.Message}");
-            }
-
-            finally
-            {
-                Console.WriteLine("Блок finally: операция завершена.");
-            }
+            PrintContainer(names);
 
             Console.WriteLine("\n===== Конец программы =====");
         }
