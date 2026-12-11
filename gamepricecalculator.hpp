@@ -13,8 +13,7 @@ namespace game_store
         std::unique_ptr<IPricePolicy> m_policy{};
 
     public:
-        explicit GamePriceCalculator(std::unique_ptr<IPricePolicy> policy)
-            : m_policy{ std::move(policy) }
+        explicit GamePriceCalculator(std::unique_ptr<IPricePolicy> policy) : m_policy{ std::move(policy) }
         {
             if (!m_policy)
             {

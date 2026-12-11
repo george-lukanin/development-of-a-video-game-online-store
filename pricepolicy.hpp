@@ -19,8 +19,7 @@ namespace game_store
         double m_discount{};
 
     public:
-        explicit DiscountPricePolicy(double discount)
-            : m_discount{ discount }
+        explicit DiscountPricePolicy(double discount) : m_discount{ discount }
         {
             if (discount < 0.0 || discount > 100.0)
             {

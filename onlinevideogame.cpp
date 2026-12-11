@@ -67,4 +67,9 @@ namespace game_store
     {
         return m_isBorrowed;
     }
+
+    void OnlineVideoGame::PrintTo(std::ostream& output) const
+    {
+        output << "Онлайн-видеоигра: " << m_title << ", жанр: " << m_genre << ", цена: " << m_price << ", платформа: " << GetPlatform() << ", статус проката: " << (m_isBorrowed ? "Выдана" : "Доступна");
+    }
 }

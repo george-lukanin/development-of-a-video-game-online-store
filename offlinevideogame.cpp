@@ -91,8 +91,7 @@ namespace game_store
     {
         if (m_isBorrowed)
         {
-            throw GameStoreException(
-                "Эта видеоигра уже выдана напрокат.");
+            throw GameStoreException("Эта видеоигра уже выдана напрокат.");
         }
 
         m_isBorrowed = true;
@@ -115,5 +114,10 @@ namespace game_store
     bool OfflineVideoGame::IsBorrowed() const
     {
         return m_isBorrowed;
+    }
+
+    void OfflineVideoGame::PrintTo(std::ostream& output) const
+    {
+        output << "Оффлайн-видеоигра: " << m_title << ", жанр: " << m_genre << ", цена: " << m_price << ", платформа: " << GetPlatform() << ", статус проката: " << (m_isBorrowed ? "Выдана" : "Доступна");
     }
 }

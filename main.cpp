@@ -3,6 +3,9 @@
 #include "gamestoreexception.hpp"
 #include "gamepricecalculator.hpp"
 #include "pricepolicy.hpp"
+#include "gameprice.hpp"
+#include "gamecalculations.hpp"
+#include "gamecollection.hpp"
 
 #include <iostream>
 #include <memory>
@@ -10,34 +13,6 @@
 #include <windows.h>
 
 using namespace game_store;
-
-void ProcessLending(ILendable& game)
-{
-    std::cout << "Работа через интерфейс ILendable:\n";
-
-    game.Borrow();
-
-    std::cout << "Статус выдачи: " << (game.IsBorrowed() ? "Выдана" : "Не выдана") << '\n';
-
-    game.Return();
-}
-
-void TryLending(BaseVideoGame& game)
-{
-    ILendable* lendable = dynamic_cast<ILendable*>(&game);
-
-    if (lendable != nullptr)
-    {
-        std::cout << "Объект поддерживает ILendable.\n";
-
-        ProcessLending(*lendable);
-    }
-
-    else
-    {
-        std::cout << "Объект нельзя выдать напрокат.\n";
-    }
-}
 
 int main()
 {
@@ -50,133 +25,99 @@ int main()
 
     OnlineVideoGame game2("Team Fortress 2", "FPS", 0.0);
 
-    std::cout << "\n===== Работа через базовый класс =====\n";
+    std::cout << "\n===== Перегрузка методов =====\n";
 
-    BaseVideoGame* games[] =
-    {
-        &game1,
-        &game2
-    };
+    std::cout << "Поиск по названию Half-Life 2: " << (game1.Matches("Half-Life 2") ? "Найдена" : "Не найдена") << '\n';
 
-    for (const BaseVideoGame* game : games)
-    {
-        game->PrintInfo();
-        std::cout << '\n';
-    }
+    std::cout << "Поиск по цене 399: " << (game1.Matches(399.0) ? "Найдена" : "Не найдена") << '\n';
 
-    std::cout << "\n===== Работа через интерфейс ILendable =====\n";
+    std::cout << "\n===== Операторы сравнения =====\n";
 
-    ILendable* lendableGames[] =
-    {
-        &game1,
-        &game2
-    };
+    std::cout << "Сравнение game1 и game2 через ==: " << (game1 == game2 ? "Равны" : "Не равны") << '\n';
 
-    for (ILendable* game : lendableGames)
-    {
-        ProcessLending(*game);
+    std::cout << "Сравнение game1 и game2 через <: " << (game1 < game2 ? "game1 меньше game2" : "game1 не меньше game2") << '\n';
 
-        std::cout << '\n';
-    }
+    std::cout << "\n===== Дружественный оператор вывода =====\n";
 
-    std::cout << "\n===== Множественное наследование =====\n";
+    std::cout << game1 << '\n';
 
-    BaseVideoGame& baseReference = game1;
+    std::cout << game2 << '\n';
 
-    ILendable& interfaceReference = game1;
+    std::cout << "\n===== Арифметические операторы =====\n";
 
-    baseReference.PrintInfo();
+    GamePrice price1(399.0);
 
-    interfaceReference.Borrow();
+    GamePrice price2(599.0);
 
-    interfaceReference.Return();
+    GamePrice totalPrice = price1 + price2;
 
-    std::cout << "\n===== Раннее и позднее связывание =====\n";
+    std::cout << "Сумма двух игр: " << totalPrice << '\n';
 
-    BaseVideoGame& reference = game1;
+    price1 += price2;
 
-    std::cout << "Вызов виртуального метода Describe():\n";
+    std::cout << "После применения +=: " << price1 << '\n';
 
-    reference.Describe();
+    std::cout << "Сравнение денежных сумм: " << (price1 == totalPrice ? "Равны" : "Не равны") << '\n';
 
-    std::cout << "Вызов невиртуального метода ShowType():\n";
+    std::cout << "\n===== Шаблонная функция =====\n";
 
-    reference.ShowType();
+    double gamePrices[] = { 399.0, 599.0, 799.0, 999.0 };
 
-    std::cout << "Вызов ShowType() непосредственно у объекта:\n";
+    std::cout << "Средняя стоимость игр: " << CalculateAverage(gamePrices) << '\n';
 
-    game1.ShowType();
+    double additionalPrices[] = { 100, 200, 300 };
 
-    std::cout << "\n===== Проверка типа dynamic_cast =====\n";
+    std::cout << "Средняя стоимость игр: " << CalculateAverage(additionalPrices) << '\n';
 
-    TryLending(game1);
+    std::cout << "\n===== Шаблонный класс =====\n";
 
-    std::cout << '\n';
+    GameCollection<OfflineVideoGame, 5> offlineCollection;
 
-    TryLending(game2);
+    GameCollection<OnlineVideoGame, 5> onlineCollection;
 
-    std::cout << "\n===== Конфигурирование поведения =====\n";
+    OfflineVideoGame game3("Minecraft", "Sandbox", 999.0);
 
-    GamePriceCalculator calculator(std::make_unique<RegularPricePolicy>());
+    OnlineVideoGame game4("Counter-Strike 2", "Shooter", 0.0);
 
-    std::cout << "Обычная цена: " << calculator.Calculate(game1.GetPrice()) << '\n';
+    offlineCollection.Add(game1);
 
-    calculator.SetPolicy(std::make_unique<DiscountPricePolicy>(20.0));
+    offlineCollection.Add(game3);
 
-    std::cout << "Цена со скидкой 20%: " << calculator.Calculate(game1.GetPrice()) << '\n';
+    onlineCollection.Add(game2);
 
-    calculator.SetPolicy(std::make_unique<DiscountPricePolicy>(50.0));
+    onlineCollection.Add(game4);
 
-    std::cout << "Цена со скидкой 50%: " << calculator.Calculate(game1.GetPrice()) << '\n';
+    std::cout << "Количество оффлайн-игр: " << offlineCollection.GetSize() << '\n';
 
-    std::cout << "\n===== Проверка исключений =====\n";
+    std::cout << "Количество онлайн-игр: " << onlineCollection.GetSize() << '\n';
 
-    try
-    {
-        std::cout << "Попытка выдать игру напрокат:\n";
+    std::cout << "\n===== Шаблонный метод CountIf =====\n";
 
-        game1.Borrow();
+    std::size_t availableOfflineGames = offlineCollection.CountIf([](const OfflineVideoGame& game)
+        {
+            return !game.IsBorrowed();
+        });
 
-        std::cout << "Попытка повторно выдать ту же игру:\n";
+    std::size_t availableOnlineGames = onlineCollection.CountIf([](const OnlineVideoGame& game)
+        {
+            return !game.IsBorrowed();
+        });
 
-        game1.Borrow();
-    }
+    std::cout << "Доступные оффлайн-игры: " << availableOfflineGames << '\n';
 
-    catch (const GameStoreException& exception)
-    {
-        std::cout << "Ошибка магазина: " << exception.what() << '\n';
-    }
+    std::cout << "Доступные онлайн-игры: " << availableOnlineGames << '\n';
 
-    catch (const std::exception& exception)
-    {
-        std::cout << "Стандартная ошибка: " << exception.what() << '\n';
-    }
+    std::cout << "\n===== Выдача игр из коллекции =====\n";
 
-    std::cout << "\n===== Проверка возврата игры =====\n";
+    offlineCollection.BorrowAll();
 
-    try
-    {
-        game1.Return();
+    onlineCollection.BorrowAll();
 
-        game1.Return();
-    }
+    std::cout << "\n===== Возврат игр из коллекции =====\n";
 
-    catch (const GameStoreException& exception)
-    {
-        std::cout << "Ошибка магазина: " << exception.what() << '\n';
-    }
+    offlineCollection.ReturnAll();
 
-    std::cout << "\n===== Проверка отрицательной цены =====\n";
-
-    try
-    {
-        game1.ChangePrice(-100.0);
-    }
-
-    catch (const GameStoreException& exception)
-    {
-        std::cout << "Ошибка изменения цены: " << exception.what() << '\n';
-    }
+    onlineCollection.ReturnAll();
 
     std::cout << "\n===== Конец программы =====\n";
 
