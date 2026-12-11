@@ -5,48 +5,6 @@ namespace game_store
 {
     internal class Program
     {
-        static void ProcessLending(ILendable game)
-        {
-            Console.WriteLine("Работа через интерфейс ILendable:");
-
-            game.Borrow();
-
-            Console.WriteLine($"Статус выдачи: {(game.IsBorrowed ? "Выдана" : "Не выдана")}");
-
-            game.Return();
-        }
-
-        static void TryLending(BaseVideoGame game)
-        {
-            Console.WriteLine("Проверка через is:");
-
-            if (game is ILendable)
-            {
-                Console.WriteLine("Объект реализует интерфейс ILendable.");
-            }
-
-            else
-            {
-                Console.WriteLine("Объект не реализует ILendable.");
-            }
-
-            Console.WriteLine("Проверка через as:");
-
-            ILendable lendable = game as ILendable;
-
-            if (lendable != null)
-            {
-                Console.WriteLine("Объект можно выдать напрокат.");
-
-                ProcessLending(lendable);
-            }
-
-            else
-            {
-                Console.WriteLine("Объект нельзя выдать напрокат.");
-            }
-        }
-
         static void Main()
         {
             Console.WriteLine("===== Создание объектов =====");
@@ -55,175 +13,105 @@ namespace game_store
 
             OnlineVideoGame game2 = new OnlineVideoGame("Team Fortress 2", "FPS", 0.0);
 
-            Console.WriteLine("\n===== Работа через базовый класс =====");
+            Console.WriteLine("\n===== Перегрузка методов =====");
 
-            List<BaseVideoGame> games = new List<BaseVideoGame> { game1, game2 };
+            Console.WriteLine($"Поиск по названию Half-Life 2: {(game1.Matches("Half-Life 2") ? "Найдена" : "Не найдена")}");
 
-            foreach (BaseVideoGame game in games)
-            {
-                game.PrintInfo();
+            Console.WriteLine($"Поиск по цене 399: {(game1.Matches(399.0) ? "Найдена" : "Не найдена")}");
 
-                Console.WriteLine();
-            }
+            Console.WriteLine("\n===== Операторы сравнения =====");
 
-            Console.WriteLine("\n===== Работа через интерфейс ILendable =====");
+            Console.WriteLine($"game1 == game2: {game1 == game2}");
 
-            List<ILendable> lendableGames = new List<ILendable> { game1, game2 };
+            Console.WriteLine($"game1 != game2: {game1 != game2}");
 
-            foreach (ILendable game in lendableGames)
-            {
-                ProcessLending(game);
+            Console.WriteLine($"Equals: {game1.Equals(game2)}");
 
-                Console.WriteLine();
-            }
+            Console.WriteLine($"GetHashCode game1: {game1.GetHashCode()}");
 
-            Console.WriteLine("\n===== Множественное наследование =====");
+            Console.WriteLine($"GetHashCode game2: {game2.GetHashCode()}");
 
-            BaseVideoGame baseReference = game1;
+            Console.WriteLine("\n===== Вывод через ToString =====");
 
-            ILendable interfaceReference = game1;
+            Console.WriteLine(game1.ToString());
 
-            baseReference.PrintInfo();
+            Console.WriteLine(game2.ToString());
 
-            interfaceReference.Borrow();
+            Console.WriteLine("\n===== Арифметические операторы =====");
 
-            interfaceReference.Return();
+            GamePrice price1 = new GamePrice(399.0);
 
-            Console.WriteLine("\n===== Раннее и позднее связывание =====");
+            GamePrice price2 = new GamePrice(599.0);
 
-            BaseVideoGame reference = game1;
+            GamePrice totalPrice = price1 + price2;
 
-            Console.WriteLine("Вызов виртуального метода Describe():");
+            Console.WriteLine($"Сумма двух игр: {totalPrice}");
 
-            reference.Describe();
+            price1 += price2;
 
-            Console.WriteLine("Вызов метода ShowType() через базовый класс:");
+            Console.WriteLine($"После применения +=: {price1}");
 
-            reference.ShowType();
+            Console.WriteLine($"Сравнение через ==: {price1 == totalPrice}");
 
-            Console.WriteLine("Вызов ShowType() через производный класс:");
+            Console.WriteLine($"Сравнение через !=: {price1 != price2}");
 
-            game1.ShowType();
+            Console.WriteLine("\n===== Обобщенный метод INumber =====");
 
-            Console.WriteLine("\n===== Проверка типа is и as =====");
+            double[] gamePrices = { 399.0, 599.0, 799.0, 999.0 };
 
-            TryLending(game1);
+            Console.WriteLine($"Средняя стоимость игр: {GameCalculations.CalculateAverage(gamePrices):F2}");
 
-            Console.WriteLine();
+            int[] additionalPrices = { 100, 200, 300 };
 
-            TryLending(game2);
+            Console.WriteLine($"Средняя стоимость игр: {GameCalculations.CalculateAverage(additionalPrices)}");
 
-            Console.WriteLine("\n===== Конфигурирование поведения =====");
+            Console.WriteLine("\n===== Обобщенный класс =====");
 
-            GamePriceCalculator calculator = new GamePriceCalculator(new RegularPricePolicy());
+            GameCollection<OfflineVideoGame> offlineCollection = new GameCollection<OfflineVideoGame>(5);
 
-            Console.WriteLine($"Обычная цена: {calculator.Calculate(game1.Price):F2}");
+            GameCollection<OnlineVideoGame> onlineCollection = new GameCollection<OnlineVideoGame>(5);
 
-            calculator.SetPolicy(new DiscountPricePolicy(20.0));
+            OfflineVideoGame game3 = new OfflineVideoGame("Minecraft", "Sandbox", 999.0);
 
-            Console.WriteLine($"Цена со скидкой 20%: {calculator.Calculate(game1.Price):F2}");
+            OnlineVideoGame game4 = new OnlineVideoGame("Counter-Strike 2", "Shooter", 0.0);
 
-            calculator.SetPolicy(new DiscountPricePolicy(50.0));
+            offlineCollection.Add(game1);
 
-            Console.WriteLine($"Цена со скидкой 50%: {calculator.Calculate(game1.Price):F2}");
+            offlineCollection.Add(game3);
 
-            Console.WriteLine("\n===== Сортировка через IComparable =====");
+            onlineCollection.Add(game2);
 
-            List<BaseVideoGame> sortedGames = new List<BaseVideoGame>{game1, game2, new OfflineVideoGame("Minecraft", "Sandbox", 999.0)};
+            onlineCollection.Add(game4);
 
-            sortedGames.Sort();
+            Console.WriteLine($"Количество оффлайн-игр: {offlineCollection.GetSize()}");
 
-            Console.WriteLine("Игры в алфавитном порядке:");
+            Console.WriteLine($"Количество онлайн-игр: {onlineCollection.GetSize()}");
 
-            foreach (BaseVideoGame game in sortedGames)
-            {
-                Console.WriteLine(game.Title);
-            }
+            Console.WriteLine("\n===== Обобщенный метод CountIf =====");
 
-            Console.WriteLine("\n===== Проверка исключений =====");
+            int availableOfflineGames = offlineCollection.CountIf(game => game.IsBorrowed ? "Borrowed" : "Available", "Available");
 
-            try
-            {
-                Console.WriteLine("Попытка выдать игру напрокат:");
+            int availableOnlineGames = onlineCollection.CountIf(game => game.IsBorrowed ? "Borrowed" : "Available", "Available");
 
-                game1.Borrow();
+            Console.WriteLine($"Доступные оффлайн-игры: {availableOfflineGames}");
 
-                Console.WriteLine("Попытка повторно выдать ту же игру:");
+            Console.WriteLine($"Доступные онлайн-игры: {availableOnlineGames}");
 
-                game1.Borrow();
-            }
+            Console.WriteLine("\n===== Выдача игр из коллекций =====");
 
-            catch (GameStoreException exception)
-            {
-                Console.WriteLine($"Ошибка магазина: {exception.Message}");
-            }
+            offlineCollection.BorrowAll();
 
-            catch (ArgumentException exception)
-            {
-                Console.WriteLine($"Ошибка аргумента: {exception.Message}");
-            }
+            onlineCollection.BorrowAll();
 
-            Console.WriteLine("\n===== Проверка возврата игры =====");
+            Console.WriteLine("\n===== Возврат игр из коллекций =====");
 
-            try
-            {
-                game1.Return();
+            offlineCollection.ReturnAll();
 
-                game1.Return();
-            }
+            onlineCollection.ReturnAll();
 
-            catch (GameStoreException exception)
-            {
-                Console.WriteLine($"Ошибка магазина: {exception.Message}");
-            }
+            Console.WriteLine("\n===== Доступ в пределах сборки =====");
 
-            Console.WriteLine("\n===== Проверка отрицательной цены =====");
-
-            try
-            {
-                game1.ChangePrice(-100.0);
-            }
-
-            catch (GameStoreException exception)
-            {
-                Console.WriteLine( $"Ошибка изменения цены: {exception.Message}");
-            }
-
-            Console.WriteLine("\n===== Проверка finally после успеха =====");
-
-            try
-            {
-                Console.WriteLine("Начало выполнения операции.");
-            }
-
-            catch (GameStoreException exception)
-            {
-                Console.WriteLine($"Перехвачено исключение: {exception.Message}");
-            }
-
-            finally
-            {
-                Console.WriteLine("Блок finally: операция завершена.");
-            }
-
-            Console.WriteLine("\n===== Проверка finally после исключения =====");
-
-            try
-            {
-                Console.WriteLine("Начало выполнения операции.");
-
-                throw new GameStoreException("Демонстрационное исключение.");
-            }
-
-            catch (GameStoreException exception)
-            {
-                Console.WriteLine($"Перехвачено исключение: {exception.Message}");
-            }
-
-            finally
-            {
-                Console.WriteLine("Блок finally: операция завершена.");
-            }
+            Console.WriteLine($"Описание через internal: {game1.GetInternalDescription()}");
 
             Console.WriteLine("\n===== Конец программы =====");
         }
