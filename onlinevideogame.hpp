@@ -30,5 +30,7 @@ namespace game_store
         void Return() override;
 
         [[nodiscard]] bool IsBorrowed() const override;
+
+        void PrintTo(std::ostream& output) const override;
     };
 }
