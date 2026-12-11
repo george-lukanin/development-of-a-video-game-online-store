@@ -1,5 +1,6 @@
 #pragma once
 
+#include <compare>
 #include <iostream>
 #include <memory>
 #include <string>
@@ -59,5 +60,17 @@ namespace game_store
         void ShareDescriptionWith(BaseVideoGame& other);
 
         void ProcessTitle() const;
+
+        [[nodiscard]] bool Matches(std::string_view title) const;
+
+        [[nodiscard]] bool Matches(double price) const;
+
+        [[nodiscard]] bool operator==(const BaseVideoGame& other) const;
+
+        [[nodiscard]] std::partial_ordering operator<=>(const BaseVideoGame& other) const;
+
+        virtual void PrintTo(std::ostream& output) const;
+
+        friend std::ostream& operator<<(std::ostream& output, const BaseVideoGame& game);
     };
 }
