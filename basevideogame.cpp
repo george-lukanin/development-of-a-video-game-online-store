@@ -141,4 +141,46 @@ namespace game_store
 
         std::cout << "Первые символы названия: " << m_title.substr(0, 3) << '\n';
     }
+
+    bool BaseVideoGame::Matches(std::string_view title) const
+    {
+        return m_title == title;
+    }
+
+    bool BaseVideoGame::Matches(double price) const
+    {
+        return m_price == price;
+    }
+
+    bool BaseVideoGame::operator==(const BaseVideoGame& other) const
+    {
+        return m_title == other.m_title && m_genre == other.m_genre && m_price == other.m_price;
+    }
+
+    std::partial_ordering BaseVideoGame::operator<=>(const BaseVideoGame& other) const
+    {
+        if (auto result = m_title <=> other.m_title; result != 0)
+        {
+            return result;
+        }
+
+        if (auto result = m_genre <=> other.m_genre; result != 0)
+        {
+            return result;
+        }
+
+        return m_price <=> other.m_price;
+    }
+
+    void BaseVideoGame::PrintTo(std::ostream& output) const
+    {
+        output << "Видеоигра: " << m_title << ", жанр: " << m_genre << ", цена: " << m_price << ", платформа: " << GetPlatform() << ", описание: " << GetDescription();
+    }
+
+    std::ostream& operator<<(std::ostream& output, const BaseVideoGame& game)
+    {
+        game.PrintTo(output);
+
+        return output;
+    }
 }
