@@ -135,9 +135,19 @@ namespace game_store
             }
         }
 
+        public bool Matches(String searchTitle)
+        {
+            return Title == searchTitle;
+        }
+
+        public bool Matches(double searchPrice)
+        {
+            return Price == searchPrice;
+        }
+
         public bool Equals(BaseVideoGame other)
         {
-            if (other is null)
+            if (ReferenceEquals(other, null))
             {
                 return false;
             }
@@ -148,6 +158,31 @@ namespace game_store
         public override bool Equals(object obj)
         {
             return obj is BaseVideoGame other && Equals(other);
+        }
+
+        public override int GetHashCode()
+        {
+            return HashCode.Combine(Title, Genre, Price);
+        }
+
+        public static bool operator ==(BaseVideoGame first, BaseVideoGame second)
+        {
+            if (ReferenceEquals(first, second))
+            {
+                return true;
+            }
+
+            if (ReferenceEquals(first, null) || ReferenceEquals(second, null))
+            {
+                return false;
+            }
+
+            return first.Equals(second);
+        }
+
+        public static bool operator !=(BaseVideoGame first, BaseVideoGame second)
+        {
+            return !(first == second);
         }
 
         public int CompareTo(BaseVideoGame other)
@@ -163,6 +198,11 @@ namespace game_store
         public override string ToString()
         {
             return $"Игра: {Title}, жанр: {Genre}, цена: {Price:F2}";
+        }
+
+        internal String GetInternalDescription()
+        {
+            return string.Join(", ", description);
         }
 
         ~BaseVideoGame()
