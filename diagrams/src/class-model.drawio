@@ -1,0 +1,119 @@
+<mxfile host="app.diagrams.net">
+  <diagram name="ClassModel" id="icZGq0YmiENTtFOeYoeN">
+    <mxGraphModel dx="1414" dy="751" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="900" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="9wde4Gr3eeJJ_siRdTBB-35" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacing=6;fontSize=10;fillColor=none;" value="&lt;b&gt;Buyer&lt;/b&gt;&lt;hr/&gt;- name: string&lt;br/&gt;- cart: Cart&lt;br/&gt;- library: Library&lt;br/&gt;- orders: List&amp;lt;Order&amp;gt;&lt;hr/&gt;+ AddGameToCart(game: VideoGame): bool&lt;br/&gt;+ Checkout(): Order&lt;br/&gt;+ ViewLibrary(): void" vertex="1">
+          <mxGeometry height="140" width="230" x="920" y="230" as="geometry" />
+        </mxCell>
+        <mxCell id="9wde4Gr3eeJJ_siRdTBB-36" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacing=6;fontSize=10;fillColor=none;" value="&lt;b&gt;Cart&lt;/b&gt;&lt;hr/&gt;- owner: Buyer&lt;br/&gt;- items: List&amp;lt;VideoGame&amp;gt;&lt;hr/&gt;+ AddGame(game: VideoGame): bool&lt;br/&gt;+ RemoveGame(game: VideoGame): bool&lt;br/&gt;+ CalculateTotal(): decimal&lt;br/&gt;+ CreateOrder(): Order" vertex="1">
+          <mxGeometry height="130" width="220" x="650" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="9wde4Gr3eeJJ_siRdTBB-37" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacing=6;fontSize=10;fillColor=none;" value="&lt;b&gt;Catalog&lt;/b&gt;&lt;hr/&gt;- games: List&amp;lt;VideoGame&amp;gt;&lt;hr/&gt;+ Search(criteria: SearchCriteria): List&amp;lt;VideoGame&amp;gt;&lt;br/&gt;+ GetAvailableGames(): List&amp;lt;VideoGame&amp;gt;&lt;br/&gt;+ AddGame(game: VideoGame): void" vertex="1">
+          <mxGeometry height="110" width="260" x="340" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="9wde4Gr3eeJJ_siRdTBB-38" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacing=6;fontSize=10;fillColor=none;" value="&lt;b&gt;BaseVideoGame&lt;/b&gt;&lt;hr&gt;- title: string&lt;br&gt;- description: string&lt;br&gt;- price: decimal&lt;br&gt;- ageRating: int&lt;br&gt;- isAvailable: bool&lt;br&gt;- genres: List&amp;lt;Genre&amp;gt;&lt;hr&gt;+ IsAvailableForSale(): bool&lt;br&gt;+ GetEffectivePrice(): decimal&lt;br&gt;+ Describe(): void" vertex="1">
+          <mxGeometry height="170" width="160" x="680" y="420" as="geometry" />
+        </mxCell>
+        <mxCell id="9wde4Gr3eeJJ_siRdTBB-39" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacing=6;fontSize=10;fillColor=none;" value="&lt;b&gt;Genre&lt;/b&gt;&lt;hr/&gt;- name: string&lt;br/&gt;- description: string&lt;hr/&gt;+ Matches(text: string): bool" vertex="1">
+          <mxGeometry height="90" width="160" x="325" y="710" as="geometry" />
+        </mxCell>
+        <mxCell id="9wde4Gr3eeJJ_siRdTBB-40" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacing=6;fontSize=10;fillColor=none;" value="&lt;b&gt;Order&lt;/b&gt;&lt;hr/&gt;- id: UUID&lt;br/&gt;- status: OrderStatus&lt;br/&gt;- createdAt: DateTime&lt;br/&gt;- total: decimal&lt;br/&gt;- items: List&amp;lt;OrderItem&amp;gt;&lt;hr/&gt;+ CalculateTotal(): decimal&lt;br/&gt;+ Pay(): void&lt;br/&gt;+ Cancel(): void&lt;br/&gt;+ CanBePaid(): bool" vertex="1">
+          <mxGeometry height="170" width="150" x="395" y="215" as="geometry" />
+        </mxCell>
+        <mxCell id="9wde4Gr3eeJJ_siRdTBB-41" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacing=6;fontSize=10;fillColor=none;" value="&lt;b&gt;OrderItem&lt;/b&gt;&lt;hr/&gt;- game: VideoGame&lt;br/&gt;- unitPrice: decimal&lt;br/&gt;- discount: Discount&lt;br/&gt;- quantity: int&lt;hr/&gt;+ CalculateLineTotal(): decimal&lt;br/&gt;+ FreezePrice(): void" vertex="1">
+          <mxGeometry height="130" width="170" x="385" y="439" as="geometry" />
+        </mxCell>
+        <mxCell id="9wde4Gr3eeJJ_siRdTBB-42" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacing=6;fontSize=10;container=0;fillColor=none;" value="&lt;b&gt;Payment&lt;/b&gt;&lt;hr/&gt;- id: UUID&lt;br/&gt;- amount: decimal&lt;br/&gt;- status: PaymentStatus&lt;br/&gt;- paidAt: DateTime?&lt;hr/&gt;+ Process(): PaymentStatus&lt;br/&gt;+ MarkSuccessful(): void&lt;br/&gt;+ MarkRejected(): void" vertex="1">
+          <mxGeometry height="140" width="160" x="85" y="230" as="geometry" />
+        </mxCell>
+        <mxCell id="9wde4Gr3eeJJ_siRdTBB-43" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacing=6;fontSize=10;fillColor=none;" value="&lt;b&gt;DigitalLicense&lt;/b&gt;&lt;hr/&gt;- id: UUID&lt;br/&gt;- buyer: Buyer&lt;br/&gt;- game: VideoGame&lt;br/&gt;- order: Order&lt;br/&gt;- createdAt: DateTime&lt;hr/&gt;+ Activate(): void&lt;br/&gt;+ IsValid(): bool" vertex="1">
+          <mxGeometry height="140" width="130" x="970" y="434" as="geometry" />
+        </mxCell>
+        <mxCell id="9wde4Gr3eeJJ_siRdTBB-44" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacing=6;fontSize=10;fillColor=none;" value="&lt;b&gt;Library&lt;/b&gt;&lt;hr/&gt;- owner: Buyer&lt;br/&gt;- licenses: List&amp;lt;DigitalLicense&amp;gt;&lt;hr/&gt;+ AddLicense(license: DigitalLicense): bool&lt;br/&gt;+ Contains(game: VideoGame): bool" vertex="1">
+          <mxGeometry height="110" width="220" x="1210" y="449" as="geometry" />
+        </mxCell>
+        <mxCell id="9wde4Gr3eeJJ_siRdTBB-45" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacing=6;fontSize=10;fillColor=none;" value="&lt;b&gt;Discount&lt;/b&gt;&lt;hr/&gt;- percent: decimal&lt;br/&gt;- isActive: bool&lt;hr/&gt;+ Apply(price: decimal): decimal&lt;br/&gt;+ IsValid(): bool" vertex="1">
+          <mxGeometry height="110" width="170" x="80" y="450" as="geometry" />
+        </mxCell>
+        <mxCell id="9wde4Gr3eeJJ_siRdTBB-46" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacing=6;fontSize=10;fillColor=none;" value="&lt;b&gt;OnlineVideoGame&lt;/b&gt;&lt;hr/&gt;- isBorrowed: bool&lt;hr/&gt;+ Describe(): void&lt;br/&gt;+ GetPlatform(): string" vertex="1">
+          <mxGeometry height="90" width="130" x="600" y="710" as="geometry" />
+        </mxCell>
+        <mxCell id="9wde4Gr3eeJJ_siRdTBB-47" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacing=6;fontSize=10;fillColor=none;" value="&lt;b&gt;OfflineVideoGame&lt;/b&gt;&lt;hr/&gt;- isBorrowed: bool&lt;hr/&gt;+ Describe(): void&lt;br/&gt;+ GetPlatform(): string" vertex="1">
+          <mxGeometry height="90" width="130" x="780" y="710" as="geometry" />
+        </mxCell>
+        <mxCell id="9wde4Gr3eeJJ_siRdTBB-48" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacing=6;fontSize=10;fillColor=none;" value="&lt;b&gt;IPricePolicy&lt;/b&gt;&lt;hr/&gt;+ CalculatePrice(price: decimal): decimal" vertex="1">
+          <mxGeometry height="60" width="210" x="1066" y="620" as="geometry" />
+        </mxCell>
+        <mxCell id="9wde4Gr3eeJJ_siRdTBB-49" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacing=6;fontSize=10;fillColor=none;" value="&lt;b&gt;DiscountPricePolicy&lt;/b&gt;&lt;hr/&gt;- discount: decimal&lt;hr/&gt;+ CalculatePrice(price: decimal): decimal" vertex="1">
+          <mxGeometry height="80" width="210" x="1215" y="715" as="geometry" />
+        </mxCell>
+        <mxCell id="9wde4Gr3eeJJ_siRdTBB-50" edge="1" parent="1" source="9wde4Gr3eeJJ_siRdTBB-35" style="startArrow=diamond;startFill=1;endArrow=none;html=1;fontSize=10;fillColor=none;" target="9wde4Gr3eeJJ_siRdTBB-36" value="1             1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="9wde4Gr3eeJJ_siRdTBB-51" edge="1" parent="1" source="9wde4Gr3eeJJ_siRdTBB-35" style="endArrow=none;startArrow=none;html=1;fontSize=10;labelBackgroundColor=#ffffff;fillColor=none;" target="9wde4Gr3eeJJ_siRdTBB-44" value="1             1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="9wde4Gr3eeJJ_siRdTBB-52" edge="1" parent="1" source="9wde4Gr3eeJJ_siRdTBB-35" style="endArrow=none;startArrow=none;html=1;fontSize=10;labelBackgroundColor=#ffffff;fillColor=none;" target="9wde4Gr3eeJJ_siRdTBB-40" value="1             0..*">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="9wde4Gr3eeJJ_siRdTBB-53" edge="1" parent="1" source="9wde4Gr3eeJJ_siRdTBB-36" style="endArrow=none;startArrow=none;html=1;fontSize=10;labelBackgroundColor=#ffffff;fillColor=none;" target="9wde4Gr3eeJJ_siRdTBB-38" value="0..*             0..10">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="9wde4Gr3eeJJ_siRdTBB-54" edge="1" parent="1" source="9wde4Gr3eeJJ_siRdTBB-37" style="startArrow=diamond;startFill=1;endArrow=none;html=1;fontSize=10;fillColor=none;" target="9wde4Gr3eeJJ_siRdTBB-38" value="1             0..*">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="9wde4Gr3eeJJ_siRdTBB-55" edge="1" parent="1" source="9wde4Gr3eeJJ_siRdTBB-38" style="endArrow=none;startArrow=none;html=1;fontSize=10;labelBackgroundColor=#ffffff;fillColor=none;" target="9wde4Gr3eeJJ_siRdTBB-39" value="0..*             0..*">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="9wde4Gr3eeJJ_siRdTBB-56" edge="1" parent="1" source="9wde4Gr3eeJJ_siRdTBB-40" style="startArrow=diamond;startFill=1;endArrow=none;html=1;fontSize=10;fillColor=none;" target="9wde4Gr3eeJJ_siRdTBB-41" value="1             1..*">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="9wde4Gr3eeJJ_siRdTBB-57" edge="1" parent="1" source="9wde4Gr3eeJJ_siRdTBB-41" style="endArrow=none;startArrow=none;html=1;fontSize=10;labelBackgroundColor=#ffffff;fillColor=none;" target="9wde4Gr3eeJJ_siRdTBB-38" value="0..*             1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="9wde4Gr3eeJJ_siRdTBB-58" edge="1" parent="1" source="9wde4Gr3eeJJ_siRdTBB-40" style="endArrow=none;startArrow=none;html=1;fontSize=10;labelBackgroundColor=#ffffff;fillColor=none;" target="9wde4Gr3eeJJ_siRdTBB-42" value="1             0..*">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="9wde4Gr3eeJJ_siRdTBB-59" edge="1" parent="1" source="9wde4Gr3eeJJ_siRdTBB-35" style="endArrow=none;startArrow=none;html=1;fontSize=10;labelBackgroundColor=#ffffff;fillColor=none;" target="9wde4Gr3eeJJ_siRdTBB-43" value="1             0..*">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="9wde4Gr3eeJJ_siRdTBB-60" edge="1" parent="1" source="9wde4Gr3eeJJ_siRdTBB-44" style="startArrow=diamond;startFill=1;endArrow=none;html=1;fontSize=10;fillColor=none;" target="9wde4Gr3eeJJ_siRdTBB-43" value="1             0..*">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="9wde4Gr3eeJJ_siRdTBB-61" edge="1" parent="1" source="9wde4Gr3eeJJ_siRdTBB-43" style="endArrow=none;startArrow=none;html=1;fontSize=10;labelBackgroundColor=#ffffff;fillColor=none;" target="9wde4Gr3eeJJ_siRdTBB-38" value="0..*             1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="9wde4Gr3eeJJ_siRdTBB-62" edge="1" parent="1" source="9wde4Gr3eeJJ_siRdTBB-41" style="endArrow=none;startArrow=none;html=1;fontSize=10;labelBackgroundColor=#ffffff;fillColor=none;" target="9wde4Gr3eeJJ_siRdTBB-45" value="0..*             0..1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="9wde4Gr3eeJJ_siRdTBB-63" edge="1" parent="1" source="9wde4Gr3eeJJ_siRdTBB-46" style="endArrow=none;html=1;fontSize=10;rounded=1;align=center;verticalAlign=middle;fontFamily=Helvetica;fontColor=default;labelBackgroundColor=default;startArrow=block;startFill=1;fillColor=none;" target="9wde4Gr3eeJJ_siRdTBB-38" value="1             1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="900" y="630" as="sourcePoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="9wde4Gr3eeJJ_siRdTBB-64" edge="1" parent="1" source="9wde4Gr3eeJJ_siRdTBB-47" style="endArrow=none;html=1;fontSize=10;rounded=1;align=center;verticalAlign=middle;fontFamily=Helvetica;fontColor=default;labelBackgroundColor=default;startArrow=block;startFill=1;fillColor=none;" target="9wde4Gr3eeJJ_siRdTBB-38" value="1             1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1006.027397260274" y="685" as="sourcePoint" />
+            <mxPoint x="560" y="540" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="9wde4Gr3eeJJ_siRdTBB-65" edge="1" parent="1" source="9wde4Gr3eeJJ_siRdTBB-49" style="endArrow=none;html=1;fontSize=10;rounded=1;align=center;verticalAlign=middle;fontFamily=Helvetica;fontColor=default;labelBackgroundColor=default;startArrow=block;startFill=1;fillColor=none;" target="9wde4Gr3eeJJ_siRdTBB-48" value="1             1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1430" y="630" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="9wde4Gr3eeJJ_siRdTBB-66" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacing=6;fontSize=10;fillColor=none;" value="&lt;b&gt;RegularPricePolicy&lt;/b&gt;&lt;hr/&gt;+ CalculatePrice(price: decimal): decimal" vertex="1">
+          <mxGeometry height="60" width="210" x="930" y="725" as="geometry" />
+        </mxCell>
+        <mxCell id="9wde4Gr3eeJJ_siRdTBB-67" edge="1" parent="1" source="9wde4Gr3eeJJ_siRdTBB-66" style="endArrow=none;html=1;fontSize=10;rounded=1;align=center;verticalAlign=middle;fontFamily=Helvetica;fontColor=default;labelBackgroundColor=default;startArrow=block;startFill=1;fillColor=none;" target="9wde4Gr3eeJJ_siRdTBB-48" value="1             1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1160" y="720" as="sourcePoint" />
+            <mxPoint x="1179" y="705" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
