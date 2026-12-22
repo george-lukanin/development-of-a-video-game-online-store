@@ -1,231 +1,187 @@
-﻿using System;
-using System.Collections.Generic;
+﻿using GameStore;
 
-namespace game_store
+var catalog = new Catalog();
+
+catalog.Add(new OfflineVideoGame(1, "Hollow Knight", new Genre("Метроидвания"), 599, "Приключение в подземном мире."));
+
+catalog.Add(new OnlineVideoGame(2, "Deep Rock Galactic", new Genre("Кооператив"), 899, "Командная онлайн-игра."));
+
+catalog.Add(new OnlineVideoGame(3, "Stardew Valley", new Genre("Симулятор"), 499, "Ферма, исследование и приключения."));
+
+var buyer = new Buyer(1, "Покупатель");
+
+while (true)
 {
-    internal class Program
+    Console.WriteLine("""
+    === GAME STORE ===
+    1. Показать каталог
+    2. Найти игру
+    3. Добавить игру в корзину
+    4. Удалить игру из корзины
+    5. Показать корзину
+    6. Оформить заказ
+    7. Оплатить / повторить оплату
+    8. Отменить заказ
+    9. Показать заказы
+    10. Показать библиотеку
+    0. Выход
+    """);
+
+    Console.Write("Выберите действие: ");
+
+    var choice = Console.ReadLine();
+
+    try
     {
-        static void ProcessLending(ILendable game)
+        switch (choice)
         {
-            Console.WriteLine("Работа через интерфейс ILendable:");
+            case "1":
+                catalog.Print();
 
-            game.Borrow();
+                break;
 
-            Console.WriteLine($"Статус выдачи: {(game.IsBorrowed ? "Выдана" : "Не выдана")}");
+            case "2":
+                Console.Write("Название или жанр: ");
 
-            game.Return();
-        }
+                foreach (var game in catalog.Search(Console.ReadLine() ?? ""))
+                    Console.WriteLine($"{game.Id}. {game}");
 
-        static void TryLending(BaseVideoGame game)
-        {
-            Console.WriteLine("Проверка через is:");
+                break;
 
-            if (game is ILendable)
-            {
-                Console.WriteLine("Объект реализует интерфейс ILendable.");
-            }
+            case "3":
+                catalog.Print();
 
-            else
-            {
-                Console.WriteLine("Объект не реализует ILendable.");
-            }
+                Console.Write("ID игры: ");
 
-            Console.WriteLine("Проверка через as:");
+                buyer.AddGameToCart(catalog.FindById(ReadInt()) ?? throw new GameStoreException("Игра не найдена."));
 
-            ILendable lendable = game as ILendable;
+                Console.WriteLine("Игра добавлена.");
 
-            if (lendable != null)
-            {
-                Console.WriteLine("Объект можно выдать напрокат.");
+                break;
 
-                ProcessLending(lendable);
-            }
+            case "4":
+                PrintCart(buyer.Cart);
 
-            else
-            {
-                Console.WriteLine("Объект нельзя выдать напрокат.");
-            }
-        }
+                Console.Write("ID игры: ");
 
-        static void Main()
-        {
-            Console.WriteLine("===== Создание объектов =====");
+                buyer.RemoveGameFromCart(ReadInt());
 
-            OfflineVideoGame game1 = new OfflineVideoGame("Half-Life 2", "FPS", 399.0);
+                Console.WriteLine("Игра удалена.");
 
-            OnlineVideoGame game2 = new OnlineVideoGame("Team Fortress 2", "FPS", 0.0);
+                break;
 
-            Console.WriteLine("\n===== Работа через базовый класс =====");
+            case "5":
+                PrintCart(buyer.Cart);
 
-            List<BaseVideoGame> games = new List<BaseVideoGame> { game1, game2 };
+                break;
 
-            foreach (BaseVideoGame game in games)
-            {
-                game.PrintInfo();
+            case "6":
+                var order = buyer.Checkout();
 
-                Console.WriteLine();
-            }
+                Console.WriteLine($"Создан {order}");
 
-            Console.WriteLine("\n===== Работа через интерфейс ILendable =====");
+                break;
 
-            List<ILendable> lendableGames = new List<ILendable> { game1, game2 };
+            case "7":
+                PrintOrders(buyer);
 
-            foreach (ILendable game in lendableGames)
-            {
-                ProcessLending(game);
+                Console.Write("ID заказа: ");
 
-                Console.WriteLine();
-            }
+                var orderId = ReadInt();
 
-            Console.WriteLine("\n===== Множественное наследование =====");
+                Console.Write("Платёж успешен? (д/н): ");
 
-            BaseVideoGame baseReference = game1;
+                var accepted = (Console.ReadLine() ?? "").Trim().Equals("д", StringComparison.OrdinalIgnoreCase);
 
-            ILendable interfaceReference = game1;
+                var payment = buyer.Pay(orderId, accepted);
 
-            baseReference.PrintInfo();
+                Console.WriteLine($"Результат оплаты: {payment.Status}");
 
-            interfaceReference.Borrow();
+                if (accepted)
+                    Console.WriteLine("Лицензии добавлены в библиотеку.");
 
-            interfaceReference.Return();
+                else Console.WriteLine("Заказ ожидает оплаты — можно повторить попытку.");
 
-            Console.WriteLine("\n===== Раннее и позднее связывание =====");
+                break;
 
-            BaseVideoGame reference = game1;
+            case "8":
+                PrintOrders(buyer);
 
-            Console.WriteLine("Вызов виртуального метода Describe():");
+                Console.Write("ID заказа: ");
 
-            reference.Describe();
+                var cancelled = buyer.CancelOrder(ReadInt());
 
-            Console.WriteLine("Вызов метода ShowType() через базовый класс:");
+                Console.WriteLine(cancelled ? "Заказ отменён." : "Заказ уже был отменён.");
 
-            reference.ShowType();
+                break;
 
-            Console.WriteLine("Вызов ShowType() через производный класс:");
+            case "9":
+                PrintOrders(buyer);
 
-            game1.ShowType();
+                break;
 
-            Console.WriteLine("\n===== Проверка типа is и as =====");
+            case "10":
+                Console.WriteLine("\n=== Библиотека ===");
 
-            TryLending(game1);
+                if (buyer.Library.Licenses.Count == 0)
+                    Console.WriteLine("Пока нет приобретённых игр.");
 
-            Console.WriteLine();
+                foreach (var license in buyer.Library.Licenses)
+                {
+                    var game = catalog.FindById(license.GameId);
 
-            TryLending(game2);
+                    Console.WriteLine($"{game?.Title ?? $"Игра #{license.GameId}"} " + $"(заказ #{license.OrderId})");
+                }
 
-            Console.WriteLine("\n===== Конфигурирование поведения =====");
+                break;
 
-            GamePriceCalculator calculator = new GamePriceCalculator(new RegularPricePolicy());
+            case "0":
+                return;
 
-            Console.WriteLine($"Обычная цена: {calculator.Calculate(game1.Price):F2}");
+            default:
+                Console.WriteLine("Неизвестная команда.");
 
-            calculator.SetPolicy(new DiscountPricePolicy(20.0));
-
-            Console.WriteLine($"Цена со скидкой 20%: {calculator.Calculate(game1.Price):F2}");
-
-            calculator.SetPolicy(new DiscountPricePolicy(50.0));
-
-            Console.WriteLine($"Цена со скидкой 50%: {calculator.Calculate(game1.Price):F2}");
-
-            Console.WriteLine("\n===== Сортировка через IComparable =====");
-
-            List<BaseVideoGame> sortedGames = new List<BaseVideoGame>{game1, game2, new OfflineVideoGame("Minecraft", "Sandbox", 999.0)};
-
-            sortedGames.Sort();
-
-            Console.WriteLine("Игры в алфавитном порядке:");
-
-            foreach (BaseVideoGame game in sortedGames)
-            {
-                Console.WriteLine(game.Title);
-            }
-
-            Console.WriteLine("\n===== Проверка исключений =====");
-
-            try
-            {
-                Console.WriteLine("Попытка выдать игру напрокат:");
-
-                game1.Borrow();
-
-                Console.WriteLine("Попытка повторно выдать ту же игру:");
-
-                game1.Borrow();
-            }
-
-            catch (GameStoreException exception)
-            {
-                Console.WriteLine($"Ошибка магазина: {exception.Message}");
-            }
-
-            catch (ArgumentException exception)
-            {
-                Console.WriteLine($"Ошибка аргумента: {exception.Message}");
-            }
-
-            Console.WriteLine("\n===== Проверка возврата игры =====");
-
-            try
-            {
-                game1.Return();
-
-                game1.Return();
-            }
-
-            catch (GameStoreException exception)
-            {
-                Console.WriteLine($"Ошибка магазина: {exception.Message}");
-            }
-
-            Console.WriteLine("\n===== Проверка отрицательной цены =====");
-
-            try
-            {
-                game1.ChangePrice(-100.0);
-            }
-
-            catch (GameStoreException exception)
-            {
-                Console.WriteLine( $"Ошибка изменения цены: {exception.Message}");
-            }
-
-            Console.WriteLine("\n===== Проверка finally после успеха =====");
-
-            try
-            {
-                Console.WriteLine("Начало выполнения операции.");
-            }
-
-            catch (GameStoreException exception)
-            {
-                Console.WriteLine($"Перехвачено исключение: {exception.Message}");
-            }
-
-            finally
-            {
-                Console.WriteLine("Блок finally: операция завершена.");
-            }
-
-            Console.WriteLine("\n===== Проверка finally после исключения =====");
-
-            try
-            {
-                Console.WriteLine("Начало выполнения операции.");
-
-                throw new GameStoreException("Демонстрационное исключение.");
-            }
-
-            catch (GameStoreException exception)
-            {
-                Console.WriteLine($"Перехвачено исключение: {exception.Message}");
-            }
-
-            finally
-            {
-                Console.WriteLine("Блок finally: операция завершена.");
-            }
-
-            Console.WriteLine("\n===== Конец программы =====");
+                break;
         }
     }
+
+    catch (Exception ex) when (ex is GameStoreException or FormatException)
+    {
+        Console.WriteLine($"Ошибка: {ex.Message}");
+    }
+}
+
+static int ReadInt()
+{
+    if (!int.TryParse(Console.ReadLine(), out var value))
+        throw new FormatException("Введите целое число.");
+
+    return value;
+}
+
+static void PrintCart(Cart cart)
+{
+    Console.WriteLine("\n=== Корзина ===");
+
+    if (cart.Count == 0)
+    {
+        Console.WriteLine("Корзина пуста.");
+
+        return;
+    }
+
+    foreach (var game in cart.Items)
+        Console.WriteLine($"{game.Id}. {game.Title} — {game.GetEffectivePrice():C}");
+
+    Console.WriteLine($"Итого: {cart.CalculateTotal()}");
+}
+
+static void PrintOrders(Buyer buyer)
+{
+    Console.WriteLine("\n=== Заказы ===");
+
+    if (buyer.Orders.Count == 0) Console.WriteLine("Заказов пока нет.");
+
+    foreach (var order in buyer.Orders)
+        Console.WriteLine(order);
 }

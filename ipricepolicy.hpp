@@ -7,6 +7,6 @@ namespace game_store
     public:
         virtual ~IPricePolicy() = default;
 
-        [[nodiscard]] virtual double CalculatePrice(double price) const = 0;
+        virtual double CalculatePrice(double price) const = 0;
     };
 }

@@ -1,41 +1,54 @@
-﻿#include "offlinevideogame.hpp"
-#include "onlinevideogame.hpp"
+﻿#include "buyer.hpp"
+#include "catalog.hpp"
 #include "gamestoreexception.hpp"
-#include "gamepricecalculator.hpp"
-#include "pricepolicy.hpp"
-
+#include "offlinevideogame.hpp"
+#include "onlinevideogame.hpp"
+#include <iomanip>
 #include <iostream>
 #include <memory>
-#include <exception>
+#include <string>
 #include <windows.h>
 
 using namespace game_store;
 
-void ProcessLending(ILendable& game)
+static int ReadInt()
 {
-    std::cout << "Работа через интерфейс ILendable:\n";
+    int value;
 
-    game.Borrow();
-
-    std::cout << "Статус выдачи: " << (game.IsBorrowed() ? "Выдана" : "Не выдана") << '\n';
-
-    game.Return();
-}
-
-void TryLending(BaseVideoGame& game)
-{
-    ILendable* lendable = dynamic_cast<ILendable*>(&game);
-
-    if (lendable != nullptr)
+    if (!(std::cin >> value))
     {
-        std::cout << "Объект поддерживает ILendable.\n";
+        std::cin.clear();
 
-        ProcessLending(*lendable);
+        std::cin.ignore(10000, '\n');
+
+        throw GameStoreException("Введите целое число.");
     }
 
-    else
+    return value;
+}
+
+static void ShowCatalog(const Catalog& catalog)
+{
+    std::cout << "\n=== Каталог ===\n";
+
+    for (const auto& game : catalog.GetGames())
+        std::cout << game->GetId() << ". " << game->GetTitle() << " | " << game->GetGenre().GetName() << " | " << game->GetPlatform() << " | " << std::fixed << std::setprecision(2) << game->GetEffectivePrice() << '\n';
+}
+
+static void ShowOrders(const Buyer& buyer)
+{
+    if (buyer.GetOrders().empty())
     {
-        std::cout << "Объект нельзя выдать напрокат.\n";
+        std::cout << "Заказов пока нет.\n";
+
+        return;
+    }
+
+    for (const auto& order : buyer.GetOrders())
+    {
+        const char* status = order.GetStatus() == OrderStatus::Paid ? "PAID" : order.GetStatus() == OrderStatus::Cancelled ? "CANCELLED" : "PENDING_PAYMENT";
+
+        std::cout << "Заказ #" << order.GetId() << " | " << status << " | сумма " << order.GetTotal() << '\n';
     }
 }
 
@@ -44,141 +57,156 @@ int main()
     SetConsoleOutputCP(1251);
     SetConsoleCP(1251);
 
-    std::cout << "===== Создание объектов =====\n";
+    Catalog catalog;
 
-    OfflineVideoGame game1("Half-Life 2", "FPS", 399.0);
+    catalog.Add(std::make_shared<OfflineVideoGame>(1, "Hollow Knight", Genre("Метроидвания"), 599, "Приключение."));
 
-    OnlineVideoGame game2("Team Fortress 2", "FPS", 0.0);
+    catalog.Add(std::make_shared<OnlineVideoGame>(2, "Deep Rock Galactic", Genre("Кооператив"), 899, "Онлайн-игра."));
 
-    std::cout << "\n===== Работа через базовый класс =====\n";
+    catalog.Add(std::make_shared<OnlineVideoGame>(3, "Stardew Valley", Genre("Симулятор"), 499, "Ферма и приключения."));
 
-    BaseVideoGame* games[] =
+    Buyer buyer(1, "Покупатель");
+
+    while (true)
     {
-        &game1,
-        &game2
-    };
+        std::cout << "=== GAME STORE ===\n"
+            << "1. Показать каталог\n"
+            << "2. Найти игру\n"
+            << "3. Добавить игру в корзину\n"
+            << "4. Удалить игру из корзины\n"
+            << "5. Показать корзину\n"
+            << "6. Оформить заказ\n"
+            << "7. Оплатить / повторить оплату\n"
+            << "8. Отменить заказ\n"
+            << "9. Показать заказы\n"
+            << "10. Показать библиотеку\n"
+            << "0. Выход\n"
+            << "Выберите действие: ";
 
-    for (const BaseVideoGame* game : games)
-    {
-        game->PrintInfo();
-        std::cout << '\n';
+        try
+        {
+            const int choice = ReadInt();
+
+            if (choice == 0)
+                break;
+
+            if (choice == 1)
+            {
+                ShowCatalog(catalog);
+            }
+
+            else if (choice == 2)
+            {
+                std::cout << "Введите слово для поиска: ";
+
+                std::string query;
+
+                std::cin >> query;
+
+                for (const auto& game : catalog.Search(query))
+                    std::cout << game->GetId() << ". " << game->GetTitle() << " — " << game->GetEffectivePrice() << '\n';
+            }
+
+            else if (choice == 3)
+            {
+                ShowCatalog(catalog);
+
+                std::cout << "ID игры: ";
+
+                auto game = catalog.FindById(ReadInt());
+
+                if (!game) throw GameStoreException("Игра не найдена.");
+
+                buyer.AddGameToCart(game);
+
+                std::cout << "Игра добавлена.\n";
+            }
+
+            else if (choice == 4)
+            {
+                std::cout << "ID игры: ";
+
+                buyer.RemoveGameFromCart(ReadInt());
+
+                std::cout << "Игра удалена.\n";
+            }
+
+            else if (choice == 5)
+            {
+                const auto& items = buyer.GetCart().GetItems();
+
+                if (items.empty()) std::cout << "Корзина пуста.\n";
+
+                for (const auto& game : items)
+                    std::cout << game->GetId() << ". " << game->GetTitle() << " — " << game->GetEffectivePrice() << '\n';
+                
+                std::cout << "Итого: " << buyer.GetCart().CalculateTotal() << '\n';
+            }
+
+            else if (choice == 6)
+            {
+                auto& order = buyer.Checkout();
+
+                std::cout << "Создан заказ #" << order.GetId() << ", сумма " << order.GetTotal() << '\n';
+            }
+
+            else if (choice == 7)
+            {
+                ShowOrders(buyer);
+
+                std::cout << "ID заказа: ";
+
+                const int id = ReadInt();
+
+                std::cout << "Платёж успешен? (1 — да, 0 — отказ): ";
+
+                const bool accepted = ReadInt() == 1;
+
+                const auto payment = buyer.Pay(id, accepted);
+
+                std::cout << "Результат: " << (payment.GetStatus() == PaymentStatus::Success ? "SUCCESS" : "REJECTED") << '\n';
+            }
+
+            else if (choice == 8)
+            {
+                ShowOrders(buyer);
+
+                std::cout << "ID заказа: ";
+
+                std::cout << (buyer.CancelOrder(ReadInt()) ? "Заказ отменён.\n" : "Заказ уже был отменён.\n");
+            }
+
+            else if (choice == 9)
+            {
+                ShowOrders(buyer);
+            }
+
+            else if (choice == 10)
+            {
+                const auto& licenses = buyer.GetLibrary().GetLicenses();
+                
+                if (licenses.empty())
+                    std::cout << "Библиотека пока пуста.\n";
+
+                for (const auto& license : licenses)
+                {
+                    auto game = catalog.FindById(license.GetGameId());
+                   
+                    std::cout << (game ? game->GetTitle() : "Игра") << " | заказ #" << license.GetOrderId() << '\n';
+                }
+            }
+
+            else
+            {
+                std::cout << "Неизвестная команда.\n";
+            }
+        }
+
+        catch (const std::exception& ex)
+        {
+            std::cout << "Ошибка: " << ex.what() << '\n';
+        }
     }
-
-    std::cout << "\n===== Работа через интерфейс ILendable =====\n";
-
-    ILendable* lendableGames[] =
-    {
-        &game1,
-        &game2
-    };
-
-    for (ILendable* game : lendableGames)
-    {
-        ProcessLending(*game);
-
-        std::cout << '\n';
-    }
-
-    std::cout << "\n===== Множественное наследование =====\n";
-
-    BaseVideoGame& baseReference = game1;
-
-    ILendable& interfaceReference = game1;
-
-    baseReference.PrintInfo();
-
-    interfaceReference.Borrow();
-
-    interfaceReference.Return();
-
-    std::cout << "\n===== Раннее и позднее связывание =====\n";
-
-    BaseVideoGame& reference = game1;
-
-    std::cout << "Вызов виртуального метода Describe():\n";
-
-    reference.Describe();
-
-    std::cout << "Вызов невиртуального метода ShowType():\n";
-
-    reference.ShowType();
-
-    std::cout << "Вызов ShowType() непосредственно у объекта:\n";
-
-    game1.ShowType();
-
-    std::cout << "\n===== Проверка типа dynamic_cast =====\n";
-
-    TryLending(game1);
-
-    std::cout << '\n';
-
-    TryLending(game2);
-
-    std::cout << "\n===== Конфигурирование поведения =====\n";
-
-    GamePriceCalculator calculator(std::make_unique<RegularPricePolicy>());
-
-    std::cout << "Обычная цена: " << calculator.Calculate(game1.GetPrice()) << '\n';
-
-    calculator.SetPolicy(std::make_unique<DiscountPricePolicy>(20.0));
-
-    std::cout << "Цена со скидкой 20%: " << calculator.Calculate(game1.GetPrice()) << '\n';
-
-    calculator.SetPolicy(std::make_unique<DiscountPricePolicy>(50.0));
-
-    std::cout << "Цена со скидкой 50%: " << calculator.Calculate(game1.GetPrice()) << '\n';
-
-    std::cout << "\n===== Проверка исключений =====\n";
-
-    try
-    {
-        std::cout << "Попытка выдать игру напрокат:\n";
-
-        game1.Borrow();
-
-        std::cout << "Попытка повторно выдать ту же игру:\n";
-
-        game1.Borrow();
-    }
-
-    catch (const GameStoreException& exception)
-    {
-        std::cout << "Ошибка магазина: " << exception.what() << '\n';
-    }
-
-    catch (const std::exception& exception)
-    {
-        std::cout << "Стандартная ошибка: " << exception.what() << '\n';
-    }
-
-    std::cout << "\n===== Проверка возврата игры =====\n";
-
-    try
-    {
-        game1.Return();
-
-        game1.Return();
-    }
-
-    catch (const GameStoreException& exception)
-    {
-        std::cout << "Ошибка магазина: " << exception.what() << '\n';
-    }
-
-    std::cout << "\n===== Проверка отрицательной цены =====\n";
-
-    try
-    {
-        game1.ChangePrice(-100.0);
-    }
-
-    catch (const GameStoreException& exception)
-    {
-        std::cout << "Ошибка изменения цены: " << exception.what() << '\n';
-    }
-
-    std::cout << "\n===== Конец программы =====\n";
 
     return 0;
 }

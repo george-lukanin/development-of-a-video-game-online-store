@@ -1,7 +1,6 @@
-namespace game_store
+namespace GameStore;
+
+public interface IPricePolicy
 {
-    public interface IPricePolicy
-    {
-        double CalculatePrice(double price);
-    }
+    decimal CalculatePrice(decimal price);
 }

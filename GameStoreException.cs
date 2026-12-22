@@ -1,11 +1,3 @@
-using System;
+namespace GameStore;
 
-namespace game_store
-{
-    public class GameStoreException : Exception
-    {
-        public GameStoreException(string message) : base(message)
-        {
-        }
-    }
-}
+public sealed class GameStoreException(string message) : Exception(message);

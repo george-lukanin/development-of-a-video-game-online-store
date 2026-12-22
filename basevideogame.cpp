@@ -1,77 +1,33 @@
 #include "basevideogame.hpp"
 #include "gamestoreexception.hpp"
-
+#include "regularpricepolicy.hpp"
+#include "discountpricepolicy.hpp"
 #include <utility>
 
 namespace game_store
 {
-    BaseVideoGame::BaseVideoGame(std::string_view title, std::string_view genre, double price, std::string_view description) : m_title{ title }, m_genre{ genre }, m_price{ price >= 0.0 ? price : 0.0 }, m_description{ std::make_shared<std::string>(description) }
+    BaseVideoGame::BaseVideoGame(int id, std::string title, Genre genre, double price, std::string description) :
+        m_policy(std::make_unique<RegularPricePolicy>()),
+        m_id(id),
+        m_title(std::move(title)),
+        m_genre(std::move(genre)),
+        m_price(price),
+        m_description(std::move(description))
     {
-        if (price < 0.0)
-        {
-            throw GameStoreException("Цена игры не может быть отрицательной.");
-        }
-
-        ++s_objectCount;
-
-        std::cout << "Конструктор BaseVideoGame: " << m_title << '\n';
+        if (price < 0) throw GameStoreException("Цена не может быть отрицательной.");
     }
 
-    BaseVideoGame::BaseVideoGame() : BaseVideoGame("Unknown", "Unknown", 0.0, "Описание отсутствует")
+    int BaseVideoGame::GetId() const
     {
+        return m_id;
     }
 
-    BaseVideoGame::BaseVideoGame(const BaseVideoGame& other) : m_title{ other.m_title }, m_genre{ other.m_genre }, m_price{ other.m_price }, m_description{ std::make_shared<std::string>(*other.m_description) }
-    {
-        ++s_objectCount;
-    }
-
-    BaseVideoGame::BaseVideoGame(BaseVideoGame&& other) noexcept : m_title{ std::move(other.m_title) }, m_genre{ std::move(other.m_genre) }, m_price{ other.m_price }, m_description{ std::move(other.m_description) }
-    {
-        ++s_objectCount;
-    }
-
-    BaseVideoGame& BaseVideoGame::operator=(const BaseVideoGame& other)
-    {
-        if (this == &other)
-        {
-            return *this;
-        }
-
-        m_title = other.m_title;
-        m_genre = other.m_genre;
-        m_price = other.m_price;
-        m_description = std::make_shared<std::string>(*other.m_description);
-
-        return *this;
-    }
-
-    BaseVideoGame& BaseVideoGame::operator=(BaseVideoGame&& other) noexcept
-    {
-        if (this == &other)
-        {
-            return *this;
-        }
-
-        m_title = std::move(other.m_title);
-        m_genre = std::move(other.m_genre);
-        m_price = other.m_price;
-        m_description = std::move(other.m_description);
-
-        return *this;
-    }
-
-    BaseVideoGame::~BaseVideoGame() noexcept
-    {
-        --s_objectCount;
-    }
-
-    std::string_view BaseVideoGame::GetTitle() const
+    const std::string& BaseVideoGame::GetTitle() const
     {
         return m_title;
     }
 
-    std::string_view BaseVideoGame::GetGenre() const
+    const Genre& BaseVideoGame::GetGenre() const
     {
         return m_genre;
     }
@@ -81,64 +37,44 @@ namespace game_store
         return m_price;
     }
 
-    std::string BaseVideoGame::GetDescription() const
+    double BaseVideoGame::GetEffectivePrice() const
     {
-        return m_description ? *m_description : "";
+        return m_policy->CalculatePrice(m_price);
     }
 
-    void BaseVideoGame::ChangePrice(double newPrice)
+    const std::string& BaseVideoGame::GetDescription() const
     {
-        if (newPrice < 0.0)
-        {
-            throw GameStoreException("Новая цена не может быть отрицательной.");
-        }
-
-        m_price = newPrice;
-
-        std::cout << "Цена игры \"" << m_title << "\" изменена на " << m_price << '\n';
+        return m_description;
     }
 
-    void BaseVideoGame::Describe() const
+    bool BaseVideoGame::IsAvailableForSale() const
     {
-        std::cout << "Видеоигра: " << m_title << ", жанр: " << m_genre << ", цена: " << m_price << '\n';
+        return m_available;
     }
 
-    void BaseVideoGame::ShowType() const
+    void BaseVideoGame::SetAvailability(bool available)
     {
-        std::cout << "Тип: BaseVideoGame\n";
+        m_available = available;
     }
 
-    void BaseVideoGame::PrintInfo() const
+    void BaseVideoGame::ChangePrice(double price)
     {
-        Describe();
-
-        std::cout << "Платформа: " << GetPlatform() << '\n';
-        std::cout << "Описание: " << GetDescription() << '\n';
+        if (price < 0) throw GameStoreException("Цена не может быть отрицательной.");
+        m_price = price;
     }
 
-    int BaseVideoGame::GetObjectCount()
+    void BaseVideoGame::SetDiscount(double percent)
     {
-        return s_objectCount;
+        m_policy = std::make_unique<DiscountPricePolicy>(percent);
     }
 
-    void BaseVideoGame::ShareDescriptionWith(BaseVideoGame& other)
+    void BaseVideoGame::ClearDiscount()
     {
-        other.m_description = m_description;
+        m_policy = std::make_unique<RegularPricePolicy>();
     }
 
-    void BaseVideoGame::ProcessTitle() const
+    std::string BaseVideoGame::GetPlatform() const
     {
-        std::string fullTitle = m_title + " - " + m_genre;
-
-        std::cout << "Полное название: " << fullTitle << '\n';
-
-        std::size_t position = fullTitle.find(m_genre);
-
-        if (position != std::string::npos)
-        {
-            std::cout << "Жанр найден в позиции: " << position << '\n';
-        }
-
-        std::cout << "Первые символы названия: " << m_title.substr(0, 3) << '\n';
+        return "PC / Console";
     }
 }

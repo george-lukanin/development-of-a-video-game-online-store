@@ -1,56 +1,71 @@
-п»їusing System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+namespace GameStore;
 
-namespace game_store
+public sealed class Buyer(int id, string name)
 {
-    public class Buyer
+    private readonly List<Order> _orders = [];
+
+    private readonly List<Payment> _payments = [];
+
+    public int Id { get; } = id;
+
+    public string Name { get; } = name;
+
+    public Cart Cart { get; } = new();
+
+    public Library Library { get; } = new();
+
+    public IReadOnlyList<Order> Orders => _orders;
+
+    public IReadOnlyList<Payment> Payments => _payments;
+
+    public void AddGameToCart(BaseVideoGame game) => Cart.AddGame(game);
+
+    public void RemoveGameFromCart(int gameId) => Cart.RemoveGame(gameId);
+
+    public Order Checkout()
     {
-        private readonly string _name;
-        private readonly Cart _cart;
+        var order = new Order(Id, Cart.Items);
 
-        public string Name => _name;
+        _orders.Add(order);
 
-        public Buyer(string name)
-        {
-            _name = name;
-            _cart = new Cart(name);
+        Cart.Clear();
 
-            Console.WriteLine($"РЎРѕР·РґР°РЅ РїРѕРєСѓРїР°С‚РµР»СЊ: {_name}");
-        }
-
-        public bool AddGameToCart(VideoGame game)
-        {
-            return _cart.AddGame(game);
-        }
-
-        public bool RemoveGameFromCart(VideoGame game)
-        {
-            return _cart.RemoveGame(game);
-        }
-
-        public void PrintProfile()
-        {
-            Console.WriteLine($"РџРѕРєСѓРїР°С‚РµР»СЊ: {_name}");
-            _cart.PrintContents();
-        }
-
-        public void Checkout()
-        {
-            if (_cart.GetItemCount() == 0)
-            {
-                Console.WriteLine("РћС€РёР±РєР°: РЅРµРІРѕР·РјРѕР¶РЅРѕ РѕС„РѕСЂРјРёС‚СЊ РїСѓСЃС‚СѓСЋ РєРѕСЂР·РёРЅСѓ.");
-                return;
-            }
-
-            Console.WriteLine($"Р—Р°РєР°Р· РѕС„РѕСЂРјР»РµРЅ. РЎСѓРјРјР°: {_cart.CalculateTotal():F2}");
-        }
-
-        public override string ToString()
-        {
-            return $"РџРѕРєСѓРїР°С‚РµР»СЊ: {_name}";
-        }
+        return order;
     }
+
+    public Payment Pay(int orderId, bool paymentAccepted)
+    {
+        var order = GetOrder(orderId);
+
+        if (order.Status == OrderStatus.Cancelled)
+            throw new GameStoreException("Отменённый заказ оплачивать нельзя.");
+
+        if (order.Status == OrderStatus.Paid)
+        {
+            var previous = _payments.LastOrDefault(p => p.OrderId == orderId && p.Status == PaymentStatus.Success);
+
+            if (previous is not null)
+                return previous;
+
+            throw new GameStoreException("Заказ уже оплачен.");
+        }
+
+        var payment = new Payment(order.Id, order.Total, paymentAccepted ? PaymentStatus.Success : PaymentStatus.Rejected);
+
+        _payments.Add(payment);
+
+        if (paymentAccepted)
+        {
+            order.MarkPaid();
+
+            foreach (var item in order.Items)
+                Library.AddLicense(new DigitalLicense(Id, item.GameId, order.Id));
+        }
+
+        return payment;
+    }
+
+    public bool CancelOrder(int orderId) => GetOrder(orderId).Cancel();
+
+    public Order GetOrder(int orderId) => _orders.FirstOrDefault(x => x.Id == orderId) ?? throw new GameStoreException("Заказ не найден у этого покупателя.");
 }
