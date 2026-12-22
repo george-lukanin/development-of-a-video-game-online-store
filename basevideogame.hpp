@@ -1,76 +1,56 @@
 #pragma once
 
-#include <compare>
-#include <iostream>
+#include "genre.hpp"
+#include "ipricepolicy.hpp"
 #include <memory>
 #include <string>
-#include <string_view>
 
 namespace game_store
 {
     class BaseVideoGame
     {
-    protected:
-        std::string m_title{};
-        std::string m_genre{};
-        double m_price{};
-
-        std::shared_ptr<std::string> m_description{};
+        std::unique_ptr<IPricePolicy> m_policy;
 
     private:
-        inline static int s_objectCount = 0;
+        int m_id;
+
+        std::string m_title;
+
+        Genre m_genre;
+
+        double m_price;
+
+        std::string m_description;
+
+        bool m_available{ true };
 
     public:
-        BaseVideoGame(std::string_view title, std::string_view genre, double price, std::string_view description);
+        BaseVideoGame(int id, std::string title, Genre genre, double price, std::string description);
 
-        BaseVideoGame();
+        virtual ~BaseVideoGame() = default;
 
-        BaseVideoGame(const BaseVideoGame& other);
+        int GetId() const;
 
-        BaseVideoGame(BaseVideoGame&& other) noexcept;
+        const std::string& GetTitle() const;
 
-        BaseVideoGame& operator=(const BaseVideoGame& other);
+        const Genre& GetGenre() const;
 
-        BaseVideoGame& operator=(BaseVideoGame&& other) noexcept;
+        double GetPrice() const;
 
-        virtual ~BaseVideoGame() noexcept;
+        double GetEffectivePrice() const;
 
-        [[nodiscard]] std::string_view GetTitle() const;
+        const std::string& GetDescription() const;
 
-        [[nodiscard]] std::string_view GetGenre() const;
+        bool IsAvailableForSale() const;
 
-        [[nodiscard]] double GetPrice() const;
+        void SetAvailability(bool available);
 
-        [[nodiscard]] std::string GetDescription() const;
+        void ChangePrice(double price);
 
-        void ChangePrice(double newPrice);
+        void SetDiscount(double percent);
 
-        virtual void Describe() const;
+        void ClearDiscount();
 
-        void ShowType() const;
-
-        [[nodiscard]] virtual std::unique_ptr<BaseVideoGame> Clone() const = 0;
-
-        [[nodiscard]] virtual std::string GetPlatform() const = 0;
-
-        void PrintInfo() const;
-
-        static int GetObjectCount();
-
-        void ShareDescriptionWith(BaseVideoGame& other);
-
-        void ProcessTitle() const;
-
-        [[nodiscard]] bool Matches(std::string_view title) const;
-
-        [[nodiscard]] bool Matches(double price) const;
-
-        [[nodiscard]] bool operator==(const BaseVideoGame& other) const;
-
-        [[nodiscard]] std::partial_ordering operator<=>(const BaseVideoGame& other) const;
-
-        virtual void PrintTo(std::ostream& output) const;
-
-        friend std::ostream& operator<<(std::ostream& output, const BaseVideoGame& game);
+        virtual std::string GetPlatform() const = 0;
     };
 }

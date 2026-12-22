@@ -1,29 +1,50 @@
 #pragma once
 
 #include "cart.hpp"
-
-#include <string>
-#include <string_view>
+#include "library.hpp"
+#include "order.hpp"
+#include "payment.hpp"
+#include <vector>
 
 namespace game_store
 {
     class Buyer
     {
-    private:
-        std::string m_name{};
+        int m_id;
+
+        std::string m_name;
+
         Cart m_cart;
 
+        Library m_library;
+
+        std::vector<Order> m_orders;
+
+        std::vector<Payment> m_payments;
+
     public:
-        Buyer(std::string_view name);
-        ~Buyer();
+        Buyer(int id, std::string name);
 
-        bool AddGameToCart(VideoGame& game);
-        bool RemoveGameFromCart(VideoGame& game);
+        int GetId() const;
 
-        void PrintProfile() const;
-        void Checkout() const;
+        const std::string& GetName() const;
 
-        [[nodiscard]] Cart& GetCart();
-        [[nodiscard]] std::string_view GetName() const;
+        Cart& GetCart();
+
+        const Library& GetLibrary() const;
+
+        const std::vector<Order>& GetOrders() const;
+
+        void AddGameToCart(std::shared_ptr<BaseVideoGame> game);
+
+        void RemoveGameFromCart(int gameId);
+
+        Order& Checkout();
+
+        Payment Pay(int orderId, bool accepted);
+
+        bool CancelOrder(int orderId);
+
+        Order& GetOrder(int orderId);
     };
 }

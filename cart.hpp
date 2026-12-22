@@ -1,35 +1,28 @@
 #pragma once
 
-#include "videogame.hpp"
-
-#include <array>
-#include <cstddef>
-#include <string>
-#include <string_view>
+#include "basevideogame.hpp"
+#include <memory>
+#include <vector>
 
 namespace game_store
 {
     class Cart
     {
-    private:
-        static const std::size_t MAX_ITEMS = 10;
+        std::vector<std::shared_ptr<BaseVideoGame>> m_items;
 
-        std::string m_ownerName{};
-        std::array<VideoGame*, MAX_ITEMS> m_items{};
-        std::size_t m_itemCount{};
+        static constexpr std::size_t MaxItems = 10;
 
     public:
-        Cart(std::string_view ownerName);
-        ~Cart();
+        void AddGame(std::shared_ptr<BaseVideoGame> game);
 
-        Cart(const Cart&) = delete;
-        Cart& operator=(const Cart&) = delete;
+        void RemoveGame(int gameId);
 
-        bool AddGame(VideoGame& game);
-        bool RemoveGame(VideoGame& game);
+        double CalculateTotal() const;
 
-        void PrintContents() const;
-        [[nodiscard]] double CalculateTotal() const;
-        [[nodiscard]] std::size_t GetItemCount() const;
+        void Clear();
+
+        std::size_t Count() const;
+
+        const std::vector<std::shared_ptr<BaseVideoGame>>& GetItems() const;
     };
 }
